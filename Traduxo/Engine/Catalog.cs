@@ -40,7 +40,7 @@ public static class Catalog
     {
         var pack = WorkCsv.Parse(packCsv);
         if (pack.Count == 0 || pack[0].Length < 2 || pack[0][0] != "Key" || pack[0][1] != code)
-            throw new InvalidDataException($"Paquet de traduction illisible (en-tête « Key,{code} » attendu).");
+            throw new InvalidDataException(L.F("Paquet de traduction illisible (en-tête « Key,{0} » attendu).", code));
         var headers = source.Headers;
         var col = WorkCsv.Column(headers, code);
         var rows = source.Rows;
@@ -56,7 +56,7 @@ public static class Catalog
         var loc = LocFile.Build(headers, rows, LocFile.NextTimestamp(source.Version));
         var (errors, _) = LocFile.RoundTrip(loc, headers, rows, source.Version);
         if (errors.Count > 0)
-            throw new InvalidDataException("Traduction refusée, le jeu la lirait mal : " + string.Join(" ; ", errors.Take(3)));
+            throw new InvalidDataException(L.T("Traduction refusée, le jeu la lirait mal : ") + string.Join(" ; ", errors.Take(3)));
         return (loc, applied, unknown);
     }
 
@@ -79,7 +79,7 @@ public static class Catalog
         }
         catch (UnauthorizedAccessException)
         {
-            throw new IOException($"Windows refuse d'écrire dans le dossier du jeu ({Path.GetDirectoryName(path)}). Relancez Traduxo en tant qu'administrateur.");
+            throw new IOException(L.F("Windows refuse d'écrire dans le dossier du jeu ({0}). Relancez Traduxo en tant qu'administrateur.", Path.GetDirectoryName(path)));
         }
     }
 

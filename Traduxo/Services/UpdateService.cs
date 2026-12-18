@@ -23,7 +23,7 @@ public sealed class UpdateService
     private string? askedDownload, askedInstall;
     private bool busy;
 
-    public string Status { get; private set; } = "Recherche des mises à jour au démarrage. Rien n'est téléchargé sans votre accord.";
+    public string Status { get; private set; } = L.T("Recherche des mises à jour au démarrage. Rien n'est téléchargé sans votre accord.");
     public bool CanCheck => !busy && manager.IsInstalled;
     public bool CanDownload => !busy && available != null;
     public bool CanInstall => !busy && manager.UpdatePendingRestart != null;
@@ -61,24 +61,24 @@ public sealed class UpdateService
         if (busy) return;
         if (!manager.IsInstalled)
         {
-            SetStatus("Copie de développement : les mises à jour ne fonctionnent qu'avec la version installée.");
+            SetStatus(L.T("Copie de développement : les mises à jour ne fonctionnent qu'avec la version installée."));
             return;
         }
         busy = true;
-        SetStatus("Recherche d'une mise à jour…");
+        SetStatus(L.T("Recherche d'une mise à jour…"));
         try
         {
             if (manager.UpdatePendingRestart is { } waiting)
             {
                 SetStatus(ReadSilent() == waiting.Version.ToString()
-                    ? $"Le correctif {waiting.Version} s'installera au prochain lancement."
-                    : $"La version {waiting.Version} est téléchargée.");
+                    ? L.F("Le correctif {0} s'installera au prochain lancement.", waiting.Version)
+                    : L.F("La version {0} est téléchargée.", waiting.Version));
                 if (ReadSilent() != waiting.Version.ToString()) OfferInstall();
                 return;
             }
             available = await manager.CheckForUpdatesAsync();
             cancellation.Token.ThrowIfCancellationRequested();
-            if (available == null) { SetStatus("Traduxo est à jour."); return; }
+            if (available == null) { SetStatus(L.T("Traduxo est à jour.")); return; }
             var version = available.TargetFullRelease.Version;
             if (source.SilentSince is { } since && manager.CurrentVersion >= since)
             {
@@ -86,16 +86,16 @@ public sealed class UpdateService
                 Directory.CreateDirectory(AppSettings.Folder);
                 File.WriteAllText(SilentFile, version.ToString());
                 available = null;
-                SetStatus($"Le correctif {version} s'installera au prochain lancement.");
+                SetStatus(L.F("Le correctif {0} s'installera au prochain lancement.", version));
                 return;
             }
-            SetStatus($"La version {version} de Traduxo est disponible.");
+            SetStatus(L.F("La version {0} de Traduxo est disponible.", version));
             OfferDownload(version.ToString());
         }
         catch (OperationCanceledException) { }
         catch (Exception)
         {
-            SetStatus("Mise à jour indisponible pour le moment. Nouvelle vérification plus tard.");
+            SetStatus(L.T("Mise à jour indisponible pour le moment. Nouvelle vérification plus tard."));
         }
         finally
         {
@@ -108,17 +108,17 @@ public sealed class UpdateService
     {
         if (busy || available is not { } update) return;
         busy = true;
-        SetStatus("Téléchargement de la mise à jour…");
+        SetStatus(L.T("Téléchargement de la mise à jour…"));
         try
         {
             await manager.DownloadUpdatesAsync(update, p =>
-                Application.Current.Dispatcher.BeginInvoke(() => SetStatus($"Téléchargement de la mise à jour : {p} %")), cancellation.Token);
+                Application.Current.Dispatcher.BeginInvoke(() => SetStatus(L.F("Téléchargement de la mise à jour : {0} %", p))), cancellation.Token);
             available = null;
         }
         catch (OperationCanceledException) { return; }
         catch (Exception)
         {
-            SetStatus("Le téléchargement a échoué. Réessayez depuis les paramètres.");
+            SetStatus(L.T("Le téléchargement a échoué. Réessayez depuis les paramètres."));
             return;
         }
         finally
@@ -133,28 +133,28 @@ public sealed class UpdateService
     {
         if (busy || manager.UpdatePendingRestart is not { } pending) return;
         try { manager.ApplyUpdatesAndRestart(pending); }
-        catch (Exception) { SetStatus("La mise à jour n'a pas pu s'installer. Réessayez ou réinstallez Traduxo."); }
+        catch (Exception) { SetStatus(L.T("La mise à jour n'a pas pu s'installer. Réessayez ou réinstallez Traduxo.")); }
     }
 
     private void OfferDownload(string version)
     {
         if (askedDownload == version) return;
         askedDownload = version;
-        new UpdateNoticeWindow($"La version {version} de Traduxo est disponible. Voulez-vous la télécharger ?",
-            "Rien n'est téléchargé ni installé sans votre accord. Vous pourrez aussi le faire plus tard depuis les paramètres.",
-            "Plus tard", "Télécharger", () => _ = DownloadAsync()).Show();
+        new UpdateNoticeWindow(L.F("La version {0} de Traduxo est disponible. Voulez-vous la télécharger ?", version),
+            L.T("Rien n'est téléchargé ni installé sans votre accord. Vous pourrez aussi le faire plus tard depuis les paramètres."),
+            L.T("Plus tard"), L.T("Télécharger"), () => _ = DownloadAsync()).Show();
     }
 
     private void OfferInstall()
     {
         if (manager.UpdatePendingRestart is not { } pending) return;
         var version = pending.Version.ToString();
-        SetStatus($"La version {version} est téléchargée. Elle ne sera installée qu'à votre demande.");
+        SetStatus(L.F("La version {0} est téléchargée. Elle ne sera installée qu'à votre demande.", version));
         if (askedInstall == version) return;
         askedInstall = version;
-        new UpdateNoticeWindow($"La version {version} de Traduxo est téléchargée. Voulez-vous l'installer maintenant ?",
-            "Traduxo va redémarrer. Votre fichier de travail est enregistré sur le disque et ne sera pas touché.",
-            "Plus tard", "Installer", Install).Show();
+        new UpdateNoticeWindow(L.F("La version {0} de Traduxo est téléchargée. Voulez-vous l'installer maintenant ?", version),
+            L.T("Traduxo va redémarrer. Votre fichier de travail est enregistré sur le disque et ne sera pas touché."),
+            L.T("Plus tard"), L.T("Installer"), Install).Show();
     }
 
     private static string? ReadSilent()

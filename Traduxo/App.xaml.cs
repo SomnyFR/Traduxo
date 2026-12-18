@@ -34,6 +34,7 @@ public partial class App : Application
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
             new RoutedEventHandler((sender, _) => ApplyDarkTitleBar((Window)sender)));
 
+        L.Set(Services.AppSettings.Load().UiLanguage);
         try
         {
             var main = new MainWindow();
@@ -45,7 +46,7 @@ public partial class App : Application
         }
         catch (Exception exception)
         {
-            MessageBox.Show(exception.ToString(), "Erreur au démarrage de Traduxo", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(exception.ToString(), L.T("Erreur au démarrage de Traduxo"), MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
         }
     }

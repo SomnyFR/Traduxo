@@ -21,6 +21,8 @@ public sealed class AppSettings
     public Dictionary<string, string> InstalledTranslations { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Affiche les outils de traduction (extraction, fichier de travail, patch) ; les joueurs n'en ont pas besoin.</summary>
     public bool TranslatorMode { get; set; }
+    /// <summary>Langue de l'interface : « » (celle de Windows), « fr » ou « en ».</summary>
+    public string UiLanguage { get; set; } = "";
     public string WorkRoot { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Traduxo");
 
     public static AppSettings Load()

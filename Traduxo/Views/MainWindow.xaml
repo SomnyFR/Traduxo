@@ -64,7 +64,7 @@
                                             <Button Content="{Binding}" Tag="{Binding}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                                                     Padding="16,8,44,8" FontWeight="Normal" Click="Recent_Click"/>
                                             <!-- Croix : retire le jeu des récents (sans toucher au jeu). -->
-                                            <Button Content="✕" Tag="{Binding}" ToolTip="Retirer des récents" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                            <Button Content="✕" Tag="{Binding}" ToolTip="{x:Static local:L.RemoveRecent}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                                     Margin="0,0,4,0" Padding="0" Width="28" MinHeight="26" Height="26" FontSize="11"
                                                     Background="Transparent" BorderThickness="0" Click="RemoveRecent_Click"/>
                                         </Grid>
@@ -264,10 +264,20 @@
                                 <TextBlock x:Name="VersionText" Style="{StaticResource AppCardTitleStyle}"/>
                                 <TextBlock x:Name="UpdateStatus" Style="{StaticResource TextStyle}"/>
                                 <WrapPanel>
-                                    <Button x:Name="CheckUpdateButton" Content="Rechercher" Margin="0,0,10,10" Click="CheckUpdate_Click"/>
+                                    <Button x:Name="CheckUpdateButton" Content="Vérifier" Margin="0,0,10,10" Click="CheckUpdate_Click"/>
                                     <Button x:Name="DownloadUpdateButton" Content="Télécharger" Margin="0,0,10,10" Click="DownloadUpdate_Click"/>
                                     <Button x:Name="InstallUpdateButton" Content="Installer et redémarrer" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,0,10,10" Click="InstallUpdate_Click"/>
                                 </WrapPanel>
+                            </StackPanel>
+                        </local:GlassBorder>
+                        <local:GlassBorder Style="{StaticResource StepCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="LANGUE DE L'APPLICATION" Style="{StaticResource AppSectionTitleStyle}"/>
+                                <ComboBox x:Name="UiLanguageBox" HorizontalAlignment="Left" MinWidth="240" SelectionChanged="UiLanguage_SelectionChanged">
+                                    <ComboBoxItem Tag="" Content="Langue de Windows"/>
+                                    <ComboBoxItem Tag="fr" Content="Français"/>
+                                    <ComboBoxItem Tag="en" Content="English"/>
+                                </ComboBox>
                             </StackPanel>
                         </local:GlassBorder>
                         <local:GlassBorder Style="{StaticResource StepCardStyle}">

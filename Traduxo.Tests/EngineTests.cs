@@ -256,6 +256,19 @@ public class CatalogTests
     }
 }
 
+public class LangueAppTests
+{
+    // Une phrase anglaise doit reprendre exactement les valeurs insérées dans la française ({0}, {1:N0}…).
+    [Fact]
+    public void MemesValeursInsereesEnAnglais()
+    {
+        static string[] Holes(string s) => System.Text.RegularExpressions.Regex.Matches(s, @"(?<!\{)\{(\d+)[^}]*\}(?!\})")
+            .Select(m => m.Groups[1].Value).Distinct().Order().ToArray();
+        foreach (var (fr, en) in Traduxo.L.English_)
+            Assert.True(Holes(fr).SequenceEqual(Holes(en)), $"« {fr} » → « {en} »");
+    }
+}
+
 public class RealGameTests
 {
     private const string Game = @"D:\SteamLibrary\steamapps\common\Lost and Found Co";
