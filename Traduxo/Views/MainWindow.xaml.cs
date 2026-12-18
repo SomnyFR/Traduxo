@@ -25,9 +25,26 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Ligne de la liste des jeux installés.</summary>
-    private sealed record GameRow(string Name, string Folder, string Launcher, bool Available, string Status, Brush StatusBrush)
+    private sealed record GameRow(string Name, string Folder, string Launcher, bool Available, string Status, Brush StatusBrush, System.Windows.Media.ImageSource? Cover)
     {
         public string Where => $"{Launcher} · {Folder}";
+    }
+
+    /// <summary>Jaquette réduite (fichier local ou adresse web) ; null si illisible : la carte garde sa manette grise.</summary>
+    private static System.Windows.Media.ImageSource? LoadCover(string? image)
+    {
+        if (image == null) return null;
+        try
+        {
+            var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+            bitmap.BeginInit();
+            bitmap.UriSource = new Uri(image);
+            bitmap.DecodePixelWidth = 280;
+            bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bitmap.EndInit();
+            return bitmap;
+        }
+        catch (Exception) { return null; }
     }
 
     private List<GameRow> library = [];
@@ -181,8 +198,8 @@ public partial class MainWindow : Window
             var list = await GetCatalog();
             Brush ok = (Brush)FindResource("AppAccentBrush"), other = (Brush)FindResource("AppSecondaryTextBrush");
             library = games.Select(g => list != null && Catalog.Match(list, g.Folder) != null
-                                       ? new GameRow(g.Name, g.Folder, g.Launcher, true, "✔ Traduction disponible", ok)
-                                       : new GameRow(g.Name, g.Folder, g.Launcher, false, "Pas de traduction", other))
+                                       ? new GameRow(g.Name, g.Folder, g.Launcher, true, "✔ Traduction prête", ok, LoadCover(g.Image))
+                                       : new GameRow(g.Name, g.Folder, g.Launcher, false, "Pas de traduction", other, LoadCover(g.Image)))
                            .OrderByDescending(r => r.Available).ToList();   // les jeux traduits en tête
             ApplyLibraryFilter();
             var perLauncher = string.Join(", ", library.GroupBy(r => r.Launcher).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"));

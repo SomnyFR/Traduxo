@@ -5,7 +5,8 @@ using Microsoft.Win32;
 
 namespace Traduxo.Engine;
 
-public sealed record InstalledGame(string Name, string Launcher, string Folder);
+/// <param name="Image">Jaquette fournie par le lanceur (fichier local ou adresse web), sinon null.</param>
+public sealed record InstalledGame(string Name, string Launcher, string Folder, string? Image = null);
 
 /// <summary>
 /// Retrouve les jeux installés par les lanceurs (Steam, Epic, EA, Battle.net, GOG, Ubisoft, Rockstar, Riot, Amazon, Xbox, itch.io).
@@ -59,9 +60,20 @@ public static partial class GameLibrary
                 var text = File.ReadAllText(acf);
                 string? name = AcfValue(text, "name"), dir = AcfValue(text, "installdir");
                 if (name == null || dir == null || SteamTools.Any(t => name.StartsWith(t, StringComparison.OrdinalIgnoreCase))) continue;
-                yield return new InstalledGame(name, "Steam", Path.Combine(apps, "common", dir));
+                yield return new InstalledGame(name, "Steam", Path.Combine(apps, "common", dir), SteamCover(steam, AcfValue(text, "appid")));
             }
         }
+    }
+
+    /// <summary>Jaquette portrait : celle du cache de Steam si elle y est, sinon celle de son serveur d'images.</summary>
+    private static string? SteamCover(string steam, string? appId)
+    {
+        if (appId == null) return null;
+        var cache = Path.Combine(steam, "appcache", "librarycache", appId);
+        if (Directory.Exists(cache))
+            foreach (var file in new[] { "library_600x900.jpg", "library_capsule.jpg" })
+                if (Directory.EnumerateFiles(cache, file, SearchOption.AllDirectories).FirstOrDefault() is { } local) return local;
+        return $"https://shared.steamstatic.com/store_item_assets/steam/apps/{appId}/library_600x900.jpg";
     }
 
     public static string? AcfValue(string acf, string key)
@@ -76,8 +88,10 @@ public static partial class GameLibrary
 
     private static IEnumerable<InstalledGame> Epic()
     {
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Epic", "EpicGamesLauncher", "Data", "Manifests");
+        var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Epic", "EpicGamesLauncher", "Data");
+        var dir = Path.Combine(data, "Manifests");
         if (!Directory.Exists(dir)) yield break;
+        var covers = EpicCovers(Path.Combine(data, "Catalog", "catcache.bin"));
         foreach (var item in Directory.EnumerateFiles(dir, "*.item"))
         {
             using var json = JsonDocument.Parse(File.ReadAllText(item));
@@ -88,8 +102,28 @@ public static partial class GameLibrary
                 && !cats.EnumerateArray().Any(c => c.GetString() == "games")) continue;
             var name = root.TryGetProperty("DisplayName", out var n) ? n.GetString() : null;
             var folder = root.TryGetProperty("InstallLocation", out var l) ? l.GetString() : null;
-            if (name != null && folder != null) yield return new InstalledGame(name, "Epic Games", folder);
+            var catalogId = root.TryGetProperty("CatalogItemId", out var c) ? c.GetString() : null;
+            if (name != null && folder != null) yield return new InstalledGame(name, "Epic Games", folder, catalogId == null ? null : covers.GetValueOrDefault(catalogId));
         }
+    }
+
+    /// <summary>Jaquettes du cache catalogue du lanceur Epic (JSON en base64) : identifiant d'article → image portrait.</summary>
+    private static Dictionary<string, string> EpicCovers(string catcache)
+    {
+        var covers = new Dictionary<string, string>();
+        try
+        {
+            using var json = JsonDocument.Parse(Convert.FromBase64String(File.ReadAllText(catcache).Trim()));
+            foreach (var item in json.RootElement.EnumerateArray())
+            {
+                if (!item.TryGetProperty("id", out var id) || !item.TryGetProperty("keyImages", out var images)) continue;
+                var urls = new Dictionary<string, string>();   // un même type peut revenir plusieurs fois (captures d'écran)
+                foreach (var i in images.EnumerateArray()) urls.TryAdd(i.GetProperty("type").GetString() ?? "", i.GetProperty("url").GetString() ?? "");
+                if ((urls.GetValueOrDefault("DieselGameBoxTall") ?? urls.GetValueOrDefault("DieselGameBox")) is { Length: > 0 } url) covers[id.GetString()!] = url;
+            }
+        }
+        catch (Exception) { }   // cache absent ou d'un autre format : pas de jaquette
+        return covers;
     }
 
     // ---------------------------------------------------------------------------
