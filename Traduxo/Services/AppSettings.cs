@@ -3,6 +3,9 @@ using System.Text.Json;
 
 namespace Traduxo.Services;
 
+/// <summary>Traduction installée : empreintes du paquet publié et du strings.loc écrit, version de la base du jeu au moment de l'installation.</summary>
+public sealed record InstalledTranslation(string Code, string PackHash, string GameVersion, string LocHash);
+
 /// <summary>Réglages enregistrés dans %APPDATA%\Traduxo\reglages.json.</summary>
 public sealed class AppSettings
 {
@@ -13,6 +16,8 @@ public sealed class AppSettings
     /// <summary>Langue cible choisie pour chaque jeu (dossier du jeu → code de langue, ex. « de »).</summary>
     public Dictionary<string, string> TargetLanguages { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Traductions installées par Traduxo (dossier du jeu → code de langue) : sert à ne jamais prendre le strings.loc d'un autre pour le nôtre.</summary>
+    public Dictionary<string, InstalledTranslation> Translations { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Ancien format (dossier du jeu → code, sans empreintes) : repris par la page du jeu, puis vidé.</summary>
     public Dictionary<string, string> InstalledTranslations { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Affiche les outils de traduction (extraction, fichier de travail, patch) ; les joueurs n'en ont pas besoin.</summary>
     public bool TranslatorMode { get; set; }

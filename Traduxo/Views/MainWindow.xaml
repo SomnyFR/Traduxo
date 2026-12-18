@@ -60,8 +60,14 @@
                             <ItemsControl x:Name="RecentList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Content="{Binding}" Tag="{Binding}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                                                Margin="0,0,0,8" FontWeight="Normal" Click="Recent_Click"/>
+                                        <Grid Margin="0,0,0,8">
+                                            <Button Content="{Binding}" Tag="{Binding}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                                    Padding="16,8,44,8" FontWeight="Normal" Click="Recent_Click"/>
+                                            <!-- Croix : retire le jeu des récents (sans toucher au jeu). -->
+                                            <Button Content="✕" Tag="{Binding}" ToolTip="Retirer des récents" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                    Margin="0,0,4,0" Padding="0" Width="28" MinHeight="26" Height="26" FontSize="11"
+                                                    Background="Transparent" BorderThickness="0" Click="RemoveRecent_Click"/>
+                                        </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -153,7 +159,8 @@
                                     <ComboBox x:Name="InstallLanguage" HorizontalAlignment="Left" MinWidth="260" Margin="0,0,0,12"/>
                                     <WrapPanel>
                                         <Button x:Name="InstallButton" Content="Installer la traduction" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,0,10,0" Click="Install_Click"/>
-                                        <Button x:Name="UninstallButton" Content="Désinstaller" Click="Uninstall_Click"/>
+                                        <Button x:Name="UpdateButton" Content="Chercher une mise à jour" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,0,10,0" Click="Update_Click"/>
+                                        <Button x:Name="RemoveButton" Content="Supprimer la traduction" Click="Remove_Click"/>
                                     </WrapPanel>
                                 </StackPanel>
                                 <TextBlock x:Name="InstallResult" Style="{StaticResource ResultStyle}"/>

@@ -60,6 +60,9 @@ public static class Catalog
         return (loc, applied, unknown);
     }
 
+    public static string Hash(byte[] data) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data));
+    public static string Hash(string text) => Hash(Encoding.UTF8.GetBytes(text));
+
     public static string LocPath(string dataDir) => Path.Combine(dataDir, "StreamingAssets", Workflow.OutputFile);
 
     /// <summary>Écrit le patch dans le jeu. Un strings.loc qui n'est pas de Traduxo est mis de côté et sera rendu à la désinstallation.</summary>

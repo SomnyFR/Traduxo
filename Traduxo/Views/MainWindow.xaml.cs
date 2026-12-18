@@ -77,11 +77,12 @@ public partial class MainWindow : Window
                 {
                     OpenGame(args[capture + 2]);
                     while (InstallInfo.Text == SearchingText) await Task.Delay(100);
-                    if (capture + 3 < args.Length && args[capture + 3] is "installer" or "desinstaller")
+                    if (capture + 3 < args.Length && args[capture + 3] is "installer" or "desinstaller" or "maj")
                     {
                         while (busy) await Task.Delay(100);
-                        if (args[capture + 3] == "installer") Install_Click(this, new RoutedEventArgs());
-                        else Uninstall_Click(this, new RoutedEventArgs());
+                        if (args[capture + 3] == "maj") Update_Click(this, new RoutedEventArgs());
+                        else if (args[capture + 3] == "installer") Install_Click(this, new RoutedEventArgs());
+                        else Remove_Click(this, new RoutedEventArgs());
                         while (busy) await Task.Delay(100);
                     }
                 }
@@ -144,11 +145,23 @@ public partial class MainWindow : Window
         PageMotion.Enter(page);
     }
 
+    private void RemoveRecent_Click(object sender, RoutedEventArgs e)
+    {
+        settings.RecentGames.Remove((string)((Button)sender).Tag);
+        settings.Save();
+        RefreshRecents();
+    }
+
     private void ShowHome()
+    {
+        RefreshRecents();
+        Show(HomePage);
+    }
+
+    private void RefreshRecents()
     {
         RecentList.ItemsSource = settings.RecentGames.Where(Directory.Exists).ToList();
         RecentTitle.Visibility = RecentList.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        Show(HomePage);
     }
 
     private void Back_Click(object sender, RoutedEventArgs e)
@@ -226,6 +239,7 @@ public partial class MainWindow : Window
 
     private void OpenGame(string folder)
     {
+        folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));   // même clé partout (réglages, récents), quelle que soit l'écriture du chemin
         try { detection = GameDetector.Detect(folder); }
         catch (Exception ex)
         {
@@ -272,55 +286,104 @@ public partial class MainWindow : Window
         catch (Exception) { return null; }
     }
 
+    private InstalledTranslation? installed;   // traduction de Traduxo présente dans le jeu ouvert
+
+    /// <summary>Traduction de Traduxo réellement présente : le strings.loc du jeu est celui qu'on a écrit
+    /// (sinon le jeu a été réinstallé ou un autre outil l'a remplacé, et on l'oublie).</summary>
+    private InstalledTranslation? FindInstalled(string folder, string? dataDir)
+    {
+        var loc = dataDir == null ? null : Catalog.LocPath(dataDir);
+        // Installée par une version précédente : on prend le fichier présent pour le nôtre ; la prochaine recherche de mise à jour le refera.
+        if (settings.InstalledTranslations.Remove(folder, out var oldCode) && loc != null && File.Exists(loc))
+        {
+            settings.Translations[folder] = new InstalledTranslation(oldCode, "", "", Catalog.Hash(File.ReadAllBytes(loc)));
+            settings.Save();
+        }
+        if (settings.Translations.GetValueOrDefault(folder) is not { } entry) return null;
+        if (loc != null && File.Exists(loc) && Catalog.Hash(File.ReadAllBytes(loc)) == entry.LocHash) return entry;
+        settings.Translations.Remove(folder);
+        settings.Save();
+        return null;
+    }
+
     private async Task LoadInstallCard()
     {
         var folder = game!;
         InstallControls.Visibility = Visibility.Collapsed;
         InstallResult.Text = "";
         InstallInfo.Text = SearchingText;
+        installed = FindInstalled(folder, detection?.DataDir);
         var list = await GetCatalog();
         if (folder != game) return;   // un autre jeu a été ouvert entre-temps
         var entry = list == null ? null : Catalog.Match(list, folder);
         InstallInfo.Text = list == null ? "Impossible de joindre la liste des traductions. Vérifiez votre connexion internet, puis rouvrez le jeu."
             : entry == null ? "Pas encore de traduction pour ce jeu."
-            : "Choisissez la langue puis installez. Traduxo ajoute la traduction au jeu sans modifier ses fichiers ; « Désinstaller » le remet comme avant.";
+            : "Traduxo ajoute la traduction au jeu sans modifier ses fichiers ; la supprimer remet le jeu comme avant.";
         if (entry == null) return;
-        var installed = settings.InstalledTranslations.GetValueOrDefault(folder);
         var ui = System.Globalization.CultureInfo.CurrentUICulture;
         InstallLanguage.ItemsSource = entry.Languages;
-        InstallLanguage.SelectedItem = entry.Languages.FirstOrDefault(l => l.Code == installed)
+        InstallLanguage.SelectedItem = entry.Languages.FirstOrDefault(l => l.Code == installed?.Code)
                                        ?? entry.Languages.FirstOrDefault(l => l.Code == ui.Name || l.Code == ui.TwoLetterISOLanguageName)
                                        ?? entry.Languages[0];
-        if (installed != null) InstallResult.Text = $"Installée : {entry.Languages.FirstOrDefault(l => l.Code == installed)?.Name ?? installed}.";
+        if (installed != null) InstallResult.Text = $"✔ Traduction installée : {((CatalogPack)InstallLanguage.SelectedItem).Name}.";
         InstallControls.Visibility = Visibility.Visible;
         RefreshButtons();
     }
 
-    private async void Install_Click(object sender, RoutedEventArgs e) => await Run("Téléchargement de la traduction…", async progress =>
+    /// <summary>Télécharge le paquet, refait le patch sur la base actuelle du jeu et l'écrit ; renvoie le nombre de textes appliqués et ignorés.</summary>
+    private async Task<(int Applied, int Unknown)> InstallPack(CatalogPack pack, string csv, IProgress<string> progress)
     {
-        var (folder, pack, dataDir) = (game!, (CatalogPack)InstallLanguage.SelectedItem, detection!.DataDir!);
-        var csv = await Catalog.DownloadAsync(pack);
+        var (folder, dataDir) = (game!, detection!.DataDir!);
         var s = await Source(progress);
         SetStatus("Préparation de la traduction…");
         var (loc, applied, unknown) = await Task.Run(() => Catalog.Build(s, csv, pack.Code));
-        var ours = settings.InstalledTranslations.ContainsKey(folder);
+        var ours = installed != null;
         await Task.Run(() => Catalog.Install(dataDir, loc, ours));
-        settings.InstalledTranslations[folder] = pack.Code;
+        installed = new InstalledTranslation(pack.Code, Catalog.Hash(csv), s.Version, Catalog.Hash(loc));
+        settings.Translations[folder] = installed;
         settings.Save();
+        return (applied, unknown.Count);
+    }
+
+    private async void Install_Click(object sender, RoutedEventArgs e) => await Run("Téléchargement de la traduction…", async progress =>
+    {
+        var pack = (CatalogPack)InstallLanguage.SelectedItem;
+        var (applied, unknown) = await InstallPack(pack, await Catalog.DownloadAsync(pack), progress);
         InstallResult.Text = $"✔ {pack.Name} installé ({applied:N0} textes traduits). Lancez le jeu et choisissez {pack.Name} dans ses options."
-                             + (unknown.Count > 0 ? $"\n{unknown.Count:N0} textes ne correspondent plus au jeu (mis à jour ?) et ont été ignorés." : "");
+                             + (unknown > 0 ? $"\n{unknown:N0} textes ne correspondent plus au jeu (mis à jour ?) et ont été ignorés." : "");
         SetStatus($"Traduction {pack.Name} installée.");
     });
 
-    private async void Uninstall_Click(object sender, RoutedEventArgs e) => await Run("Désinstallation de la traduction…", async _ =>
+    /// <summary>Réinstalle seulement si la traduction publiée ou le jeu ont changé depuis l'installation.</summary>
+    private async void Update_Click(object sender, RoutedEventArgs e) => await Run("Recherche d'une mise à jour…", async progress =>
+    {
+        var pack = (CatalogPack)InstallLanguage.SelectedItem;
+        catalog = null;   // relire la liste publiée, elle a pu changer depuis l'ouverture
+        var csv = await Catalog.DownloadAsync(pack);
+        var s = await Source(progress);
+        var (newPack, newGame) = (Catalog.Hash(csv) != installed!.PackHash, s.Version != installed.GameVersion);
+        if (!newPack && !newGame)
+        {
+            InstallResult.Text = $"✔ {pack.Name} est déjà à jour.";
+            SetStatus("Traduction à jour.");
+            return;
+        }
+        var (applied, _) = await InstallPack(pack, csv, progress);
+        InstallResult.Text = $"✔ Mise à jour installée ({applied:N0} textes traduits) : "
+                             + (newPack && newGame ? "nouvelle traduction, adaptée à la nouvelle version du jeu." : newPack ? "nouvelle version de la traduction." : "traduction adaptée à la nouvelle version du jeu.");
+        SetStatus("Traduction mise à jour.");
+    });
+
+    private async void Remove_Click(object sender, RoutedEventArgs e) => await Run("Suppression de la traduction…", async _ =>
     {
         var (folder, dataDir) = (game!, detection!.DataDir!);
         var restored = await Task.Run(() => Catalog.Uninstall(dataDir));
-        settings.InstalledTranslations.Remove(folder);
+        installed = null;
+        settings.Translations.Remove(folder);
         settings.Save();
-        InstallResult.Text = restored ? "Traduction désinstallée : le fichier de traduction présent avant Traduxo a été remis."
-                                      : "Traduction désinstallée : le jeu est revenu à son état d'origine.";
-        SetStatus("Traduction désinstallée.");
+        InstallResult.Text = restored ? "Traduction supprimée : le fichier de traduction présent avant Traduxo a été remis."
+                                      : "Traduction supprimée : le jeu est revenu à son état d'origine.";
+        SetStatus("Traduction supprimée.");
     });
 
     /// <summary>Lit les langues de la base du jeu et sélectionne la langue cible : celle déjà choisie pour ce jeu, sinon celle de Windows.</summary>
@@ -511,8 +574,12 @@ public partial class MainWindow : Window
         BuildButton.IsEnabled = !busy && hasWork;
         OpenPatchButton.IsEnabled = game != null && File.Exists(lastPatch ?? PatchFile);
         CopyInstallButton.IsEnabled = detection?.DataDir != null;
-        InstallButton.IsEnabled = !busy && InstallLanguage.SelectedItem != null && detection?.DataDir != null;
-        UninstallButton.IsEnabled = !busy && game != null && settings.InstalledTranslations.ContainsKey(game);
+        // Déjà installée : on propose la mise à jour et la suppression, jamais une deuxième installation.
+        InstallButton.Visibility = installed == null ? Visibility.Visible : Visibility.Collapsed;
+        UpdateButton.Visibility = RemoveButton.Visibility = installed != null ? Visibility.Visible : Visibility.Collapsed;
+        InstallLanguage.IsEnabled = !busy && installed == null;
+        InstallButton.IsEnabled = UpdateButton.IsEnabled = !busy && InstallLanguage.SelectedItem != null && detection?.DataDir != null;
+        RemoveButton.IsEnabled = !busy;
         ClaudeInfo.Text = ClaudeTranslator.HasKey
             ? "Clé API trouvée. Les textes manquants sont envoyés à Claude par lots ; toute traduction qui change les balises est rejetée."
             : "Facultatif : définissez la variable d'environnement ANTHROPIC_API_KEY (clé de la console Anthropic), puis relancez Traduxo.";
