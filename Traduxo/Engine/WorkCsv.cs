@@ -67,10 +67,16 @@ public static class WorkCsv
         return (headers, rows);
     }
 
+    /// <summary>Code d'un en-tête de langue « Nom [code] » (préfixe $ = langue désactivée dans le jeu).</summary>
+    public static string Code(string header) => header.TrimEnd(']').Split('[').Last();
+
+    /// <summary>Nom lisible d'un en-tête de langue, sans le $ ni le code.</summary>
+    public static string Name(string header) => header.TrimStart('$').Split(" [")[0];
+
     public static int Column(IReadOnlyList<string> headers, string code)
     {
         for (var i = 0; i < headers.Count; i++)
-            if (headers[i].TrimEnd(']').Split('[').Last() == code) return i + 2;
+            if (Code(headers[i]) == code) return i + 2;
         throw new InvalidDataException($"Langue « {code} » absente du CSV.");
     }
 

@@ -44,7 +44,7 @@
                 <StackPanel MaxWidth="654" VerticalAlignment="Center" Margin="27,10,27,10">
                     <Image Source="pack://application:,,,/Traduxo;component/Assets/Icons/traduxo.png" Width="96" Height="96" Margin="0,0,0,14"/>
                     <TextBlock Text="Traduxo" Style="{StaticResource AppHeadingStyle}" FontSize="44" HorizontalAlignment="Center"/>
-                    <TextBlock Text="Traduisez vos jeux en français, sans toucher à leurs fichiers." Style="{StaticResource TextStyle}"
+                    <TextBlock Text="Traduisez vos jeux dans la langue de votre choix, sans toucher à leurs fichiers." Style="{StaticResource TextStyle}"
                                HorizontalAlignment="Center" TextAlignment="Center" FontSize="15" Margin="0,4,0,30"/>
                     <local:GlassBorder Style="{StaticResource AppCardStyle}" Margin="0,0,0,30">
                         <StackPanel>
@@ -81,6 +81,13 @@
                         <TextBlock x:Name="GameName" Style="{StaticResource AppHeadingStyle}" FontSize="28" Margin="0,0,0,10"/>
                         <TextBlock x:Name="GameEngine" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6"/>
                         <TextBlock x:Name="GameSupport" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                        <StackPanel x:Name="LanguagePanel">
+                            <TextBlock Text="LANGUE CIBLE" Style="{StaticResource AppSectionTitleStyle}" Margin="0,0,0,8"/>
+                            <ComboBox x:Name="TargetLanguage" SelectionChanged="TargetLanguage_SelectionChanged" Margin="0,0,0,8"/>
+                            <TextBlock x:Name="SourceLanguageText" Style="{StaticResource TextStyle}" FontSize="12" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="TargetNote" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource AppHighlightBrush}" Visibility="Collapsed"/>
+                            <Border Height="14"/>
+                        </StackPanel>
                         <TextBlock x:Name="GameHints" Style="{StaticResource TextStyle}"/>
                         <TextBlock Text="DOSSIER DE TRAVAIL" Style="{StaticResource AppSectionTitleStyle}" Margin="0,6,0,6"/>
                         <TextBlock x:Name="WorkDirText" Style="{StaticResource TextStyle}" FontSize="12"/>
@@ -96,7 +103,7 @@
                             <StackPanel>
                                 <TextBlock Text="ÉTAPE 1 · EXTRAIRE" Style="{StaticResource AppSectionTitleStyle}"/>
                                 <TextBlock Text="Récupérer tous les textes du jeu" Style="{StaticResource AppCardTitleStyle}"/>
-                                <TextBlock Text="Traduxo lit la base de textes du jeu et crée un fichier de travail (tableur) avec toutes les langues, plus la liste de ce qui manque en français. Une copie de l'ancien fichier de travail est gardée."
+                                <TextBlock Text="Traduxo lit la base de textes du jeu et crée un fichier de travail (tableur) avec toutes les langues, plus la liste de ce qui manque dans la langue cible. Une copie de l'ancien fichier de travail est gardée."
                                            Style="{StaticResource TextStyle}"/>
                                 <WrapPanel>
                                     <Button x:Name="ExtractButton" Content="Extraire les textes" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,0,10,0" Click="Extract_Click"/>
@@ -109,8 +116,8 @@
                         <local:GlassBorder Style="{StaticResource StepCardStyle}">
                             <StackPanel>
                                 <TextBlock Text="ÉTAPE 2 · TRADUIRE" Style="{StaticResource AppSectionTitleStyle}"/>
-                                <TextBlock Text="Remplir la colonne « Français »" Style="{StaticResource AppCardTitleStyle}"/>
-                                <TextBlock Text="Ouvrez le fichier de travail dans Excel ou LibreOffice et complétez la colonne Français [fr]. Gardez les balises telles quelles (&lt;waitfor=0.3&gt;, @perso:, {0}…) et ne supprimez aucune ligne."
+                                <TextBlock x:Name="TranslateTitle" Text="Remplir la colonne de la langue cible" Style="{StaticResource AppCardTitleStyle}"/>
+                                <TextBlock x:Name="TranslateHelp" Text="Choisissez d'abord la langue cible, à gauche."
                                            Style="{StaticResource TextStyle}"/>
                                 <WrapPanel>
                                     <Button x:Name="OpenWorkButton" Content="Ouvrir le fichier de travail" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,0,10,0" Click="OpenWork_Click"/>

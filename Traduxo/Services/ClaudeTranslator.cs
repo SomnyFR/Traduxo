@@ -15,9 +15,10 @@ public static class ClaudeTranslator
     private const string Model = "claude-opus-5-5";
     private const int Batch = 40;
 
-    private const string SystemPrompt = """
-        Tu traduis les textes d'un jeu vidéo de l'anglais vers le français, pour une version française publiée.
-        Style naturel et vivant, registre cohérent avec le contexte, typographie française (espaces insécables avant ; : ! ?).
+    private static string SystemPrompt(string sourceName, string targetName) => $$"""
+        Tu traduis les textes d'un jeu vidéo. Langue source : {{sourceName}}. Langue cible : {{targetName}}.
+        La traduction sera publiée telle quelle dans la version du jeu dans la langue cible.
+        Style naturel et vivant, registre cohérent avec le contexte, typographie et usages propres à la langue cible.
         Règle absolue : conserve à l'identique, sans les traduire ni les déplacer hors de leur phrase, toutes les balises et marqueurs :
         <...> (ex. <waitfor=0.3>, <w=0.5>, <style="X">, </style>, <br>, <sprite name="X">), {[PARAM]}, {0}, [i2s_...],
         et le préfixe d'orateur en début de ligne (ex. « @kit: », « @npc$tourist: »). Garde les retours à la ligne.
@@ -28,11 +29,13 @@ public static class ClaudeTranslator
 
     public sealed record Result(int Done, List<string> Rejected);
 
-    /// <summary>Remplit la colonne cible des lignes données (sur place).</summary>
-    public static async Task<Result> TranslateAsync(List<string[]> rows, int src, int dst, string targetHeader,
+    /// <summary>Remplit la colonne cible des lignes données (sur place). Les en-têtes sont ceux du jeu : « Nom [code] ».</summary>
+    public static async Task<Result> TranslateAsync(List<string[]> rows, int src, int dst, string sourceHeader, string targetHeader,
         IProgress<string> progress, CancellationToken cancel)
     {
         var client = new AnthropicClient();
+        string srcCode = WorkCsv.Code(sourceHeader), dstCode = WorkCsv.Code(targetHeader);
+        string sourceName = $"{WorkCsv.Name(sourceHeader)} [{srcCode}]", targetName = $"{WorkCsv.Name(targetHeader)} [{dstCode}]";
         var schema = new Dictionary<string, JsonElement>
         {
             ["type"] = JsonSerializer.SerializeToElement("object"),
@@ -44,8 +47,8 @@ public static class ClaudeTranslator
                     items = new
                     {
                         type = "object",
-                        properties = new { key = new { type = "string" }, fr = new { type = "string" } },
-                        required = new[] { "key", "fr" },
+                        properties = new { key = new { type = "string" }, traduction = new { type = "string" } },
+                        required = new[] { "key", "traduction" },
                         additionalProperties = false,
                     },
                 },
@@ -69,11 +72,11 @@ public static class ClaudeTranslator
                 {
                     Model = Model,
                     MaxTokens = 16000,
-                    System = SystemPrompt,
+                    System = SystemPrompt(sourceName, targetName),
                     Betas = ["server-side-fallback-2026-07-01"],
                     Fallbacks = new Default(),
                     OutputConfig = new BetaOutputConfig { Effort = Effort.Medium, Format = new BetaJsonOutputFormat { Schema = schema } },
-                    Messages = [new BetaUserMessageParam { Content = $"Langue cible : {targetHeader}. Textes (clé → anglais) :\n{payload}" }],
+                    Messages = [new BetaUserMessageParam { Content = $"Langue source : {sourceName}. Langue cible : {targetName}. Textes (clé → texte source) :\n{payload}" }],
                 }, cancel);
             }
             catch (AnthropicUnauthorizedException) { throw new InvalidOperationException("Clé API refusée : vérifiez la variable ANTHROPIC_API_KEY."); }
@@ -89,11 +92,11 @@ public static class ClaudeTranslator
             var got = new Dictionary<string, string>(StringComparer.Ordinal);
             using (var json = JsonDocument.Parse(text))
                 foreach (var t in json.RootElement.GetProperty("traductions").EnumerateArray())
-                    got[t.GetProperty("key").GetString() ?? ""] = t.GetProperty("fr").GetString() ?? "";
+                    got[t.GetProperty("key").GetString() ?? ""] = t.GetProperty("traduction").GetString() ?? "";
             foreach (var r in batch)
             {
                 var translated = got.GetValueOrDefault(r[0], "");
-                var (missing, extra) = Tags.Diff(r[src], translated);
+                var (missing, extra) = Tags.Diff(r[src], translated, srcCode, dstCode);
                 if (translated.Length > 0 && missing.Count == 0 && extra.Count == 0) { r[dst] = translated; done++; }
                 else rejected.Add(r[0]);
             }

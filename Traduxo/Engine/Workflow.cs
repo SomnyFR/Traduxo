@@ -11,7 +11,7 @@ public sealed record BuildResult(bool Ok, string? OutputFile, List<string> Error
 public static class Workflow
 {
     public const string WorkFile = "travail.csv";
-    public const string TodoFile = "a_traduire.csv";
+    public static string TodoFile(string dst) => $"a_traduire_{dst}.csv";   // une liste par langue cible
     public const string OutputFile = "strings.loc";
 
     public static I2Source LoadSource(Detection detection, IProgress<string>? progress = null)
@@ -22,7 +22,11 @@ public static class Workflow
                ?? throw new InvalidDataException("Base I2 « I2Languages » introuvable dans les fichiers Unity du jeu.");
     }
 
-    public static ExtractResult Extract(I2Source source, string workDir, string src = "en", string dst = "fr")
+    /// <summary>Langue source par défaut : l'anglais s'il existe, sinon la première langue du jeu.</summary>
+    public static string SourceCode(IReadOnlyList<string> headers) =>
+        headers.Select(WorkCsv.Code).FirstOrDefault(c => c == "en") ?? WorkCsv.Code(headers[0]);
+
+    public static ExtractResult Extract(I2Source source, string workDir, string src, string dst)
     {
         Directory.CreateDirectory(workDir);
         var headers = source.Headers;
@@ -30,16 +34,29 @@ public static class Workflow
         var work = Path.Combine(workDir, WorkFile);
         if (File.Exists(work)) File.Copy(work, work + ".bak", overwrite: true);   // ne jamais écraser une traduction en cours sans copie
         WorkCsv.Write(work, headers, rows);
-        int s = WorkCsv.Column(headers, src), d = WorkCsv.Column(headers, dst);
-        var todo = rows.Select(r => (Row: r, Status: WorkCsv.Status(r, s, d))).Where(x => x.Status != null).ToList();
-        var todoPath = Path.Combine(workDir, TodoFile);
-        WorkCsv.Write(todoPath, ["Statut", headers[s - 2], headers[d - 2]],
-            todo.Select(x => new[] { x.Row[0], x.Row[1], x.Status!, x.Row[s], x.Row[d] }));
-        var missing = todo.Count(x => x.Status == "manquant");
-        return new ExtractResult(rows.Count, headers.Length, source.Version, source.File, missing, todo.Count - missing, work, todoPath);
+        var (todoPath, missing, identical) = WriteTodo(headers, rows, workDir, src, dst);
+        return new ExtractResult(rows.Count, headers.Length, source.Version, source.File, missing, identical, work, todoPath);
     }
 
-    public static CheckResult Check(string workCsv, string src = "en", string dst = "fr")
+    /// <summary>Refait la liste « à traduire » d'une langue à partir du fichier de travail (traductions en cours comprises).</summary>
+    public static string Todo(string workCsv, string src, string dst)
+    {
+        var (headers, rows) = WorkCsv.Read(workCsv);
+        return WriteTodo(headers, rows, Path.GetDirectoryName(workCsv)!, src, dst).Path;
+    }
+
+    private static (string Path, int Missing, int Identical) WriteTodo(string[] headers, List<string[]> rows, string workDir, string src, string dst)
+    {
+        int s = WorkCsv.Column(headers, src), d = WorkCsv.Column(headers, dst);
+        var todo = rows.Select(r => (Row: r, Status: WorkCsv.Status(r, s, d))).Where(x => x.Status != null).ToList();
+        var path = Path.Combine(workDir, TodoFile(dst));
+        WorkCsv.Write(path, ["Statut", headers[s - 2], headers[d - 2]],
+            todo.Select(x => new[] { x.Row[0], x.Row[1], x.Status!, x.Row[s], x.Row[d] }));
+        var missing = todo.Count(x => x.Status == "manquant");
+        return (path, missing, todo.Count - missing);
+    }
+
+    public static CheckResult Check(string workCsv, string src, string dst)
     {
         var (headers, rows) = WorkCsv.Read(workCsv);
         int s = WorkCsv.Column(headers, src), d = WorkCsv.Column(headers, dst);

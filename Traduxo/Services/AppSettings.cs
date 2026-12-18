@@ -10,6 +10,8 @@ public sealed class AppSettings
     private static readonly string FilePath = Path.Combine(Folder, "reglages.json");
 
     public List<string> RecentGames { get; set; } = [];
+    /// <summary>Langue cible choisie pour chaque jeu (dossier du jeu → code de langue, ex. « de »).</summary>
+    public Dictionary<string, string> TargetLanguages { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public string WorkRoot { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Traduxo");
 
     public static AppSettings Load()

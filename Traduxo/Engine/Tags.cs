@@ -17,14 +17,14 @@ public static partial class Tags
     public static List<string> Find(string text, string langCode = "")
     {
         var found = TagRegex().Matches(text).Select(m => m.Value);
-        // <style="Instapix_en"> et <style="Instapix_fr"> désignent le même style.
+        // <style="Instapix_en"> et <style="Instapix_de"> désignent le même style dans deux langues.
         if (langCode.Length > 0)
             found = found.Select(t => Regex.Replace(t, "_" + Regex.Escape(langCode) + "([\"'])", "$1"));
         return found.ToList();
     }
 
     /// <summary>(manquantes, en trop) ; deux listes vides = balises identiques.</summary>
-    public static (List<string> Missing, List<string> Extra) Diff(string source, string translation, string srcCode = "en", string dstCode = "fr")
+    public static (List<string> Missing, List<string> Extra) Diff(string source, string translation, string srcCode, string dstCode)
     {
         var a = Find(source, srcCode);
         var b = Find(translation, dstCode);

@@ -82,7 +82,7 @@ public class TagTests
     public void Identiques()
     {
         var (m, e) = Tags.Diff("@kit: <waitfor=0.3>Hello {0}, see <style=\"Instapix_en\">Instapix</style>!",
-                               "@kit: <waitfor=0.3>Salut {0}, regarde <style=\"Instapix_fr\">Instapix</style> !");
+                               "@kit: <waitfor=0.3>Salut {0}, regarde <style=\"Instapix_fr\">Instapix</style> !", "en", "fr");
         Assert.Empty(m);
         Assert.Empty(e);
     }
@@ -90,7 +90,7 @@ public class TagTests
     [Fact]
     public void Differences()
     {
-        var (m, e) = Tags.Diff("@kit: Hi<w=0.3> {[NAME]}", "@kit : Salut<w=0.5>");
+        var (m, e) = Tags.Diff("@kit: Hi<w=0.3> {[NAME]}", "@kit : Salut<w=0.5>", "en", "fr");
         Assert.Equal(["<w=0.3>", "@kit:", "{[NAME]}"], m);
         Assert.Equal(["<w=0.5>"], e);
     }
@@ -111,6 +111,45 @@ public class WorkCsvTests
             Assert.Equal(rows, read);
         }
         finally { File.Delete(path); }
+    }
+}
+
+public class LangueCibleTests
+{
+    [Fact]
+    public void EnTetes()
+    {
+        Assert.Equal("es-ES", WorkCsv.Code("$español (España) [es-ES]"));
+        Assert.Equal("español (España)", WorkCsv.Name("$español (España) [es-ES]"));
+        Assert.Equal("en", Workflow.SourceCode(["ไทย [th]", "English [en]"]));
+        Assert.Equal("ja", Workflow.SourceCode(["日本語 [ja]", "Deutsch [de]"]));   // pas d'anglais : première langue
+    }
+
+    [Fact]
+    public void ControleEtListeSuiventLaLangueChoisie()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var work = Path.Combine(dir, Workflow.WorkFile);
+            WorkCsv.Write(work, ["English [en]", "Français [fr]", "Deutsch [de]"],
+            [
+                ["a", "Text", "Hi <w=0.3>{0}", "Salut <w=0.3>{0}", "Hallo {0}"],   // balise oubliée en allemand seulement
+                ["b", "Text", "Bye", "", "Tschüss"],                                // manque en français seulement
+            ]);
+            var fr = Workflow.Check(work, "en", "fr");
+            var de = Workflow.Check(work, "en", "de");
+            Assert.Empty(fr.Issues);
+            Assert.Equal(1, fr.Missing);
+            Assert.Equal(["a"], de.Issues.Select(i => i.Key));
+            Assert.Equal(0, de.Missing);
+
+            Assert.EndsWith("a_traduire_fr.csv", Workflow.Todo(work, "en", "fr"));
+            var (headers, rows) = WorkCsv.Read(Workflow.Todo(work, "en", "de"));
+            Assert.Equal(["Statut", "English [en]", "Deutsch [de]"], headers);
+            Assert.Empty(rows);
+        }
+        finally { Directory.Delete(dir, true); }
     }
 }
 

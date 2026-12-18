@@ -18,6 +18,15 @@ public partial class MainWindow : Window
 
     private sealed record IssueView(string Key, string Summary, string Translation);
 
+    /// <summary>Langue proposée comme cible : une des langues déjà déclarées par le jeu.</summary>
+    private sealed record LanguageItem(string Code, string Name, bool Disabled)
+    {
+        public override string ToString() => $"{Name} [{Code}]" + (Disabled ? " (désactivée)" : "");
+    }
+
+    private string srcCode = "en";
+    private LanguageItem? target;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -34,6 +43,8 @@ public partial class MainWindow : Window
                 if (capture + 3 < args.Length && args[capture + 3] == "parametres") Settings_Click(this, new RoutedEventArgs());
                 if (capture + 3 < args.Length && args[capture + 3] == "etapes")
                 {
+                    while (busy || target == null) await Task.Delay(100);
+                    ExtractResult.Text = "";
                     Extract_Click(this, new RoutedEventArgs());
                     while (busy || ExtractResult.Text.Length == 0) await Task.Delay(100);
                     Check_Click(this, new RoutedEventArgs());
@@ -150,16 +161,58 @@ public partial class MainWindow : Window
         Steps.IsEnabled = detection.Supported;
         Steps.Opacity = detection.Supported ? 1 : 0.5;
         StepsScroll.ScrollToTop();
-        if (File.Exists(WorkFile))
-            ExtractResult.Text = $"Un fichier de travail existe déjà ({File.GetLastWriteTime(WorkFile):dd/MM/yyyy HH:mm}). Vous pouvez reprendre à l'étape 2.";
+        target = null;
+        TargetLanguage.ItemsSource = null;
+        LanguagePanel.Visibility = detection.Supported ? Visibility.Visible : Visibility.Collapsed;
         RefreshButtons();
         Show(GamePage);
         SetStatus($"{GameName.Text} : {detection.Engine}.");
+        if (detection.Supported) _ = LoadLanguages();
+    }
+
+    /// <summary>Lit les langues de la base du jeu et sélectionne la langue cible : celle déjà choisie pour ce jeu, sinon celle de Windows.</summary>
+    private Task LoadLanguages() => Run("Lecture des langues du jeu…", async progress =>
+    {
+        var headers = (await Source(progress)).Headers;
+        srcCode = Workflow.SourceCode(headers);
+        var items = headers.Where(h => WorkCsv.Code(h) != srcCode)
+                           .Select(h => new LanguageItem(WorkCsv.Code(h), WorkCsv.Name(h), h.StartsWith('$'))).ToList();
+        SourceLanguageText.Text = $"Traduction depuis : {WorkCsv.Name(headers.First(h => WorkCsv.Code(h) == srcCode))} [{srcCode}]";
+        var ui = System.Globalization.CultureInfo.CurrentUICulture;
+        var saved = settings.TargetLanguages.GetValueOrDefault(game!);
+        TargetLanguage.ItemsSource = items;
+        TargetLanguage.SelectedItem = items.FirstOrDefault(i => i.Code == saved)
+                                      ?? items.FirstOrDefault(i => i.Code == ui.Name)
+                                      ?? items.FirstOrDefault(i => i.Code == ui.TwoLetterISOLanguageName)
+                                      ?? items.FirstOrDefault(i => i.Code.StartsWith(ui.TwoLetterISOLanguageName + "-"))
+                                      ?? items.FirstOrDefault();
+        SetStatus($"{items.Count} langues disponibles.");
+    });
+
+    private void TargetLanguage_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        target = TargetLanguage.SelectedItem as LanguageItem;
+        if (target == null || game == null) return;
+        settings.TargetLanguages[game] = target.Code;
+        settings.Save();
+        TranslateTitle.Text = $"Remplir la colonne « {target.Name} »";
+        TranslateHelp.Text = $"Ouvrez le fichier de travail dans Excel ou LibreOffice et complétez la colonne {target.Name} [{target.Code}]. "
+                             + "Gardez les balises telles quelles (<waitfor=0.3>, @perso:, {0}…) et ne supprimez aucune ligne.";
+        TargetNote.Text = target.Disabled
+            ? "Cette langue existe dans le jeu mais elle y est désactivée : le jeu risque de ne pas la proposer, même traduite."
+            : "";
+        TargetNote.Visibility = target.Disabled ? Visibility.Visible : Visibility.Collapsed;
+        // Les résultats affichés concernaient la langue précédente.
+        foreach (var t in new[] { TranslateResult, CheckResult }) t.Text = "";
+        IssuesBox.Visibility = Visibility.Collapsed;
+        ExtractResult.Text = File.Exists(WorkFile)
+            ? $"Un fichier de travail existe déjà ({File.GetLastWriteTime(WorkFile):dd/MM/yyyy HH:mm}). Il contient toutes les langues : vous pouvez reprendre à l'étape 2."
+            : "";
+        RefreshButtons();
     }
 
     private string WorkDir => settings.WorkDir(game!);
     private string WorkFile => Path.Combine(WorkDir, Workflow.WorkFile);
-    private string TodoFile => Path.Combine(WorkDir, Workflow.TodoFile);
     private string PatchFile => Path.Combine(WorkDir, "patch", Workflow.OutputFile);
 
     // ---------------------------------------------------------------------------
@@ -198,14 +251,21 @@ public partial class MainWindow : Window
     {
         var s = await Source(progress);
         var dir = WorkDir;
-        var r = await Task.Run(() => Workflow.Extract(s, dir));
+        var (src, dst) = (srcCode, target!.Code);
+        var r = await Task.Run(() => Workflow.Extract(s, dir, src, dst));
         ExtractResult.Text = $"{r.Terms:N0} textes en {r.Languages} langues (version du {r.Version}). "
-                             + $"{r.Missing:N0} sans traduction française, {r.Identical:N0} identiques à l'anglais.";
+                             + $"En {target.Name} : {r.Missing:N0} sans traduction, {r.Identical:N0} identiques au texte source.";
         SetStatus("Extraction terminée.");
     });
 
     private void OpenWork_Click(object sender, RoutedEventArgs e) => OpenFile(WorkFile);
-    private void OpenTodo_Click(object sender, RoutedEventArgs e) => OpenFile(TodoFile);
+    // La liste est refaite à partir du fichier de travail : elle tient compte des traductions déjà saisies.
+    private async void OpenTodo_Click(object sender, RoutedEventArgs e) => await Run("Liste des textes à traduire…", async _ =>
+    {
+        var (file, src, dst) = (WorkFile, srcCode, target!.Code);
+        OpenFile(await Task.Run(() => Workflow.Todo(file, src, dst)));
+        SetStatus("Liste à traduire ouverte.");
+    });
     private void OpenWorkDir_Click(object sender, RoutedEventArgs e) { Directory.CreateDirectory(WorkDir); OpenFile(WorkDir); }
 
     private async void Translate_Click(object sender, RoutedEventArgs e)
@@ -226,11 +286,11 @@ public partial class MainWindow : Window
         {
             var file = WorkFile;
             var (headers, rows) = WorkCsv.Read(file);
-            int s = WorkCsv.Column(headers, "en"), d = WorkCsv.Column(headers, "fr");
+            int s = WorkCsv.Column(headers, srcCode), d = WorkCsv.Column(headers, target!.Code);
             var todo = rows.Where(r => WorkCsv.Status(r, s, d) == "manquant").Take(max).ToList();
             if (todo.Count == 0) { TranslateResult.Text = "Rien à traduire : tous les textes ont une traduction."; return; }
             File.Copy(file, file + ".bak", overwrite: true);
-            var result = await ClaudeTranslator.TranslateAsync(todo, s, d, headers[d - 2], progress, CancellationToken.None);
+            var result = await ClaudeTranslator.TranslateAsync(todo, s, d, headers[s - 2], headers[d - 2], progress, CancellationToken.None);
             WorkCsv.Write(file, headers, rows);
             TranslateResult.Text = $"{result.Done} traductions ajoutées. {result.Rejected.Count} rejetées (balises modifiées ou lot refusé), laissées vides."
                                    + (result.Rejected.Count > 0 ? "\n" + string.Join("\n", result.Rejected.Take(8)) : "");
@@ -240,11 +300,11 @@ public partial class MainWindow : Window
 
     private async void Check_Click(object sender, RoutedEventArgs e) => await Run("Contrôle des balises…", async _ =>
     {
-        var file = WorkFile;
-        var r = await Task.Run(() => Workflow.Check(file));
+        var (file, src, dst) = (WorkFile, srcCode, target!.Code);
+        var r = await Task.Run(() => Workflow.Check(file, src, dst));
         CheckResult.Text = r.Issues.Count == 0
             ? $"✔ Toutes les traductions ({r.Translated:N0}) gardent leurs balises. {r.Missing:N0} textes encore sans traduction."
-            : $"{r.Issues.Count} traductions n'ont pas les mêmes balises que l'anglais (sur {r.Translated:N0}). {r.Missing:N0} textes encore sans traduction.";
+            : $"{r.Issues.Count} traductions n'ont pas les mêmes balises que le texte source (sur {r.Translated:N0}). {r.Missing:N0} textes encore sans traduction.";
         IssuesList.ItemsSource = r.Issues.Take(300).Select(i => new IssueView(i.Key,
             string.Join("   ", new[] { i.Missing.Count > 0 ? "Manquantes : " + string.Join(" ", i.Missing) : "", i.Extra.Count > 0 ? "En trop : " + string.Join(" ", i.Extra) : "" }.Where(x => x.Length > 0)),
             i.Translation)).ToList();
@@ -288,11 +348,13 @@ public partial class MainWindow : Window
     private void RefreshButtons()
     {
         var hasWork = game != null && File.Exists(WorkFile);
-        ExtractButton.IsEnabled = !busy;
-        OpenTodoButton.IsEnabled = !busy && game != null && File.Exists(TodoFile);
+        var ready = !busy && target != null;   // les étapes dépendent de la langue cible
+        TargetLanguage.IsEnabled = !busy && TargetLanguage.Items.Count > 0;
+        ExtractButton.IsEnabled = ready;
+        OpenTodoButton.IsEnabled = ready && hasWork;
         OpenWorkButton.IsEnabled = hasWork;
-        TranslateButton.IsEnabled = !busy && hasWork;
-        CheckButton.IsEnabled = !busy && hasWork;
+        TranslateButton.IsEnabled = ready && hasWork;
+        CheckButton.IsEnabled = ready && hasWork;
         BuildButton.IsEnabled = !busy && hasWork;
         OpenPatchButton.IsEnabled = game != null && File.Exists(lastPatch ?? PatchFile);
         CopyInstallButton.IsEnabled = detection?.DataDir != null;
