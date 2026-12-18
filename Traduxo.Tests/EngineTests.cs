@@ -1,0 +1,160 @@
+using System.IO;
+using Traduxo.Engine;
+
+namespace Traduxo.Tests;
+
+public class ObfuscationTests
+{
+    // Valeur renvoyée par I2.Loc.StringObfucator.Encode du jeu (.NET), emoji compris.
+    private const string Reference = "wp9YIlhGw4zCu3pGw6XDscOLasKAw5UOeBTwl5m3wrjCnMKOeg==";
+
+    [Fact]
+    public void EncodeCommeLeJeu()
+    {
+        Assert.Equal(Reference, LocFile.Encode("Bonjour <w=0.3> é 😀 {0}"));
+        Assert.Equal("Bonjour <w=0.3> é 😀 {0}", LocFile.Decode(Reference));
+    }
+}
+
+public class GameCsvTests
+{
+    private static readonly string[] Headers = ["English [en]", "Français [fr]"];
+
+    private static (List<string> Errors, List<string> Losses) RoundTrip(List<string[]> rows) =>
+        LocFile.RoundTrip(LocFile.Build(Headers, rows, "12/31/26 - 00:00:00"), Headers, rows, "12/11/26 - 06:10:21");
+
+    [Fact]
+    public void CasPieges()
+    {
+        string[] values = ["dit \"salut\"", "\",", "a,b", "ligne1\nligne2", "\"début", "fin\"", "x\"\",y",
+                           "<waitfor=0.3>@kit: {0}", "retour\r\nwindows", " espace ", "😀"];
+        var rows = values.Select((v, i) => new[] { $"Cat/k{i}", "Text", v, v }).ToList();
+        var (errors, losses) = RoundTrip(rows);
+        Assert.Empty(errors);
+        Assert.Empty(losses);
+    }
+
+    [Fact]
+    public void Fuzz()
+    {
+        var rnd = new Random(42);
+        const string alphabet = "ab ,\"\n-é<>{}[]/";
+        string Next() => new(Enumerable.Range(0, rnd.Next(0, 13)).Select(_ => alphabet[rnd.Next(alphabet.Length)]).ToArray());
+        var rows = Enumerable.Range(0, 5000).Select(i => new[] { $"Cat/k{i}", "Text", Next(), Next() }).ToList();
+        var (errors, _) = RoundTrip(rows);
+        Assert.Empty(errors);   // seules pertes possibles : « - » et cellules faites uniquement de guillemets
+    }
+
+    [Fact]
+    public void PertesConnues()
+    {
+        var (errors, losses) = RoundTrip([["k1", "Text", "-", "\""], ["k2", "Text", "\"\"", "ok"]]);
+        Assert.Empty(errors);
+        Assert.Equal(3, losses.Count);
+    }
+
+    [Fact]
+    public void HorodatageTropVieuxDetecte()
+    {
+        string[] headers = ["English [en]"];
+        List<string[]> rows = [["k", "Text", "x"]];
+        var (errors, _) = LocFile.RoundTrip(LocFile.Build(headers, rows, "01/01/20 - 00:00:00"), headers, rows, "12/11/26 - 06:10:21");
+        Assert.Contains(errors, e => e.Contains("Horodatage"));
+    }
+
+    [Fact]
+    public void ProchainHorodatage() =>
+        Assert.Equal("12/11/26 - 06:10:22", LocFile.NextTimestamp("12/11/26 - 06:10:21", new DateTime(2020, 1, 1)));
+
+    [Fact]
+    public void NormalisationDesCles()
+    {
+        Assert.Equal("_Editor/_Feedback/Undo", LocFile.ValidTerm("_Editor/_Feedback/Undo"));
+        Assert.Equal("Titre", LocFile.ValidTerm("Default/Titre"));
+        Assert.Equal("a b/c", LocFile.ValidTerm("  a   b\\c "));
+        Assert.Equal("ab c", LocFile.ValidTerm("a<tag>b%c"));
+    }
+}
+
+public class TagTests
+{
+    [Fact]
+    public void Identiques()
+    {
+        var (m, e) = Tags.Diff("@kit: <waitfor=0.3>Hello {0}, see <style=\"Instapix_en\">Instapix</style>!",
+                               "@kit: <waitfor=0.3>Salut {0}, regarde <style=\"Instapix_fr\">Instapix</style> !");
+        Assert.Empty(m);
+        Assert.Empty(e);
+    }
+
+    [Fact]
+    public void Differences()
+    {
+        var (m, e) = Tags.Diff("@kit: Hi<w=0.3> {[NAME]}", "@kit : Salut<w=0.5>");
+        Assert.Equal(["<w=0.3>", "@kit:", "{[NAME]}"], m);
+        Assert.Equal(["<w=0.5>"], e);
+    }
+}
+
+public class WorkCsvTests
+{
+    [Fact]
+    public void AllerRetour()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            List<string[]> rows = [["k,1", "Text", "a \"b\"\nc", ""], ["k2", "Sprite", "", "x\r\ny"]];
+            WorkCsv.Write(path, ["English [en]", "Français [fr]"], rows);
+            var (headers, read) = WorkCsv.Read(path);
+            Assert.Equal(["English [en]", "Français [fr]"], headers);
+            Assert.Equal(rows, read);
+        }
+        finally { File.Delete(path); }
+    }
+}
+
+public class RealGameTests
+{
+    private const string Game = @"D:\SteamLibrary\steamapps\common\Lost and Found Co";
+
+    [Fact]
+    public void BaseCompleteAllerRetour()
+    {
+        if (!Directory.Exists(Game)) return;   // jeu non installé : rien à vérifier
+        var detection = GameDetector.Detect(Game);
+        Assert.True(detection.Supported);
+        var source = Workflow.LoadSource(detection);
+        Assert.True(source.Terms.Count > 17000);
+        var loc = LocFile.Build(source.Headers, source.Rows, LocFile.NextTimestamp(source.Version));
+        var (errors, losses) = LocFile.RoundTrip(loc, source.Headers, source.Rows, source.Version);
+        Assert.Empty(errors);
+        Assert.True(losses.Count <= 29);
+    }
+}
+
+public class PythonReferenceTests
+{
+    private const string Game = @"D:\SteamLibrary\steamapps\common\Lost and Found Co";
+    private const string Reference = @"D:\Projets\traducteur-jeux";
+
+    // Même jeu, même horodatage : le strings.loc C# doit être identique, octet par octet, à celui de l'outil Python validé.
+    [Fact]
+    public void MemeFichierQueLaReferencePython()
+    {
+        if (!Directory.Exists(Game) || !Directory.Exists(Path.Combine(Reference, "traducteur"))) return;
+        var output = Path.GetTempFileName();
+        try
+        {
+            const string ts = "12/31/26 - 12:00:00";
+            var script = "import sys; from traducteur import i2; s=i2.find_i2_source(sys.argv[1]); h,r=i2.source_to_table(s); "
+                         + "open(sys.argv[2],'w',encoding='utf-8',newline='').write(i2.build_loc(h,r,sys.argv[3]))";
+            var psi = new System.Diagnostics.ProcessStartInfo("python", ["-c", script, Path.Combine(Game, "Lost and Found Co_Data"), output, ts])
+                { WorkingDirectory = Reference, UseShellExecute = false };
+            using (var p = System.Diagnostics.Process.Start(psi)!) { p.WaitForExit(); Assert.Equal(0, p.ExitCode); }
+            var source = Workflow.LoadSource(GameDetector.Detect(Game));
+            Assert.Equal(File.ReadAllText(output), LocFile.Build(source.Headers, source.Rows, ts));
+        }
+        finally { File.Delete(output); }
+    }
+}

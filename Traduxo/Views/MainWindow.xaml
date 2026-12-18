@@ -1,0 +1,229 @@
+<Window x:Class="Traduxo.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Traduxo"
+        Title="Traduxo" Width="1180" Height="780" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Icon="pack://application:,,,/Traduxo;component/Assets/Icons/traduxo.ico"
+        Style="{StaticResource AppWindowStyle}">
+
+    <Window.Resources>
+        <!-- Ligne de résultat sous une étape. -->
+        <Style x:Key="ResultStyle" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,12,0,0"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppSecondaryTextBrush}"/>
+        </Style>
+        <Style x:Key="TextStyle" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppSecondaryTextBrush}"/>
+            <Setter Property="Margin" Value="0,0,0,14"/>
+        </Style>
+        <Style x:Key="StepCardStyle" TargetType="local:GlassBorder" BasedOn="{StaticResource AppCardStyle}">
+            <Setter Property="Margin" Value="0,0,0,26"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="28,18,28,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Barre du haut : retour et paramètres, à gauche comme dans InputOS. -->
+        <StackPanel Orientation="Horizontal">
+            <Button x:Name="BackButton" Content="Revenir en arrière" Margin="0,0,10,0" Click="Back_Click" Visibility="Collapsed"/>
+            <Button x:Name="SettingsButton" Content="Paramètres" Click="Settings_Click"/>
+        </StackPanel>
+
+        <Grid x:Name="PageHost" Grid.Row="1" Margin="0,18,0,0">
+
+            <!-- ============================ ACCUEIL ============================ -->
+            <ScrollViewer x:Name="HomePage" VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="654" VerticalAlignment="Center" Margin="27,10,27,10">
+                    <Image Source="pack://application:,,,/Traduxo;component/Assets/Icons/traduxo.png" Width="96" Height="96" Margin="0,0,0,14"/>
+                    <TextBlock Text="Traduxo" Style="{StaticResource AppHeadingStyle}" FontSize="44" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Traduisez vos jeux en français, sans toucher à leurs fichiers." Style="{StaticResource TextStyle}"
+                               HorizontalAlignment="Center" TextAlignment="Center" FontSize="15" Margin="0,4,0,30"/>
+                    <local:GlassBorder Style="{StaticResource AppCardStyle}" Margin="0,0,0,30">
+                        <StackPanel>
+                            <TextBlock Text="CHOISIR UN JEU" Style="{StaticResource AppSectionTitleStyle}"/>
+                            <TextBlock Text="Indiquez le dossier d'installation du jeu (celui qui contient son .exe). Traduxo reconnaît le moteur et vous dit si la traduction est possible."
+                                       Style="{StaticResource TextStyle}"/>
+                            <Button Content="Choisir le dossier du jeu…" Style="{StaticResource AppPrimaryButtonStyle}"
+                                    HorizontalAlignment="Left" Click="ChooseGame_Click"/>
+                            <TextBlock x:Name="RecentTitle" Text="RÉCENTS" Style="{StaticResource AppSectionTitleStyle}" Margin="0,24,0,10"/>
+                            <ItemsControl x:Name="RecentList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Content="{Binding}" Tag="{Binding}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                                Margin="0,0,0,8" FontWeight="Normal" Click="Recent_Click"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </local:GlassBorder>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ============================ JEU ============================ -->
+            <Grid x:Name="GamePage" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="320"/>
+                    <ColumnDefinition Width="1"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <local:GlassBorder Style="{StaticResource AppCardStyle}" VerticalAlignment="Top" Margin="0,0,0,27">
+                    <StackPanel>
+                        <TextBlock Text="JEU" Style="{StaticResource AppSectionTitleStyle}"/>
+                        <TextBlock x:Name="GameName" Style="{StaticResource AppHeadingStyle}" FontSize="28" Margin="0,0,0,10"/>
+                        <TextBlock x:Name="GameEngine" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <TextBlock x:Name="GameSupport" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                        <TextBlock x:Name="GameHints" Style="{StaticResource TextStyle}"/>
+                        <TextBlock Text="DOSSIER DE TRAVAIL" Style="{StaticResource AppSectionTitleStyle}" Margin="0,6,0,6"/>
+                        <TextBlock x:Name="WorkDirText" Style="{StaticResource TextStyle}" FontSize="12"/>
+                        <Button Content="Ouvrir le dossier de travail" HorizontalAlignment="Left" Margin="0,0,0,10" Click="OpenWorkDir_Click"/>
+                        <Button Content="Changer de jeu" HorizontalAlignment="Left" Click="ChooseGame_Click"/>
+                    </StackPanel>
+                </local:GlassBorder>
+
+                <ScrollViewer x:Name="StepsScroll" Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="Steps" Margin="27,0,27,27">
+
+                        <local:GlassBorder Style="{StaticResource StepCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="ÉTAPE 1 · EXTRAIRE" Style="{StaticResource AppSectionTitleStyle}"/>
+                                <TextBlock Text="Récupérer tous les textes du jeu" Style="{StaticResource AppCardTitleStyle}"/>
+                                <TextBlock Text="Traduxo lit la base de textes du jeu et crée un fichier de travail (tableur) avec toutes les langues, plus la liste de ce qui manque en français. Une copie de l'ancien fichier de travail est gardée."
+                                           Style="{StaticResource TextStyle}"/>
+                                <WrapPanel>
+                                    <Button x:Name="ExtractButton" Content="Extraire les textes" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,0,10,0" Click="Extract_Click"/>
+                                    <Button x:Name="OpenTodoButton" Content="Voir ce qui reste à traduire" Margin="0,0,10,0" Click="OpenTodo_Click"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="ExtractResult" Style="{StaticResource ResultStyle}"/>
+                            </StackPanel>
+                        </local:GlassBorder>
+
+                        <local:GlassBorder Style="{StaticResource StepCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="ÉTAPE 2 · TRADUIRE" Style="{StaticResource AppSectionTitleStyle}"/>
+                                <TextBlock Text="Remplir la colonne « Français »" Style="{StaticResource AppCardTitleStyle}"/>
+                                <TextBlock Text="Ouvrez le fichier de travail dans Excel ou LibreOffice et complétez la colonne Français [fr]. Gardez les balises telles quelles (&lt;waitfor=0.3&gt;, @perso:, {0}…) et ne supprimez aucune ligne."
+                                           Style="{StaticResource TextStyle}"/>
+                                <WrapPanel>
+                                    <Button x:Name="OpenWorkButton" Content="Ouvrir le fichier de travail" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,0,10,0" Click="OpenWork_Click"/>
+                                </WrapPanel>
+                                <TextBlock Text="TRADUCTION AUTOMATIQUE (FACULTATIVE)" Style="{StaticResource AppSectionTitleStyle}" Margin="0,22,0,8"/>
+                                <TextBlock x:Name="ClaudeInfo" Style="{StaticResource TextStyle}"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="TranslateButton" Content="Traduire les textes manquants" Margin="0,0,12,0" Click="Translate_Click"/>
+                                    <TextBlock Text="au plus" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBox x:Name="TranslateMax" Text="100" Width="70" VerticalContentAlignment="Center"/>
+                                    <TextBlock Text="textes" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                </StackPanel>
+                                <TextBlock x:Name="TranslateResult" Style="{StaticResource ResultStyle}"/>
+                            </StackPanel>
+                        </local:GlassBorder>
+
+                        <local:GlassBorder Style="{StaticResource StepCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="ÉTAPE 3 · CONTRÔLER" Style="{StaticResource AppSectionTitleStyle}"/>
+                                <TextBlock Text="Vérifier les balises" Style="{StaticResource AppCardTitleStyle}"/>
+                                <TextBlock Text="Chaque traduction doit garder exactement les mêmes balises que l'anglais, sinon le jeu peut mal afficher le texte (pauses, couleurs, nom de la personne qui parle…)."
+                                           Style="{StaticResource TextStyle}"/>
+                                <Button x:Name="CheckButton" Content="Lancer le contrôle" Style="{StaticResource AppPrimaryButtonStyle}" HorizontalAlignment="Left" Click="Check_Click"/>
+                                <TextBlock x:Name="CheckResult" Style="{StaticResource ResultStyle}"/>
+                                <Border x:Name="IssuesBox" Background="{DynamicResource AppWellBrush}" CornerRadius="14" Padding="14,10" Margin="0,12,0,0" Visibility="Collapsed">
+                                    <ScrollViewer MaxHeight="280" VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl x:Name="IssuesList">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,4,0,8">
+                                                        <TextBlock Text="{Binding Key}" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" Foreground="{DynamicResource AppHighlightBrush}"/>
+                                                        <TextBlock Text="{Binding Translation}" TextWrapping="Wrap" Foreground="{DynamicResource AppSecondaryTextBrush}" FontSize="12"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Border>
+                            </StackPanel>
+                        </local:GlassBorder>
+
+                        <local:GlassBorder Style="{StaticResource StepCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="ÉTAPE 4 · CRÉER LE PATCH" Style="{StaticResource AppSectionTitleStyle}"/>
+                                <TextBlock Text="Produire le fichier à copier dans le jeu" Style="{StaticResource AppCardTitleStyle}"/>
+                                <TextBlock Text="Traduxo fabrique le fichier de traduction, puis le relit exactement comme le jeu le fera et compare chaque cellule. S'il y a le moindre écart, rien n'est écrit. Les fichiers du jeu ne sont jamais modifiés."
+                                           Style="{StaticResource TextStyle}"/>
+                                <WrapPanel>
+                                    <Button x:Name="BuildButton" Content="Créer le patch" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,0,10,0" Click="Build_Click"/>
+                                    <Button x:Name="OpenPatchButton" Content="Ouvrir le dossier du patch" Margin="0,0,10,0" Click="OpenPatch_Click"/>
+                                    <Button x:Name="CopyInstallButton" Content="Copier l'emplacement d'installation" Click="CopyInstall_Click"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="BuildResult" Style="{StaticResource ResultStyle}"/>
+                            </StackPanel>
+                        </local:GlassBorder>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- ============================ PARAMÈTRES ============================ -->
+            <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <Grid MaxWidth="1054" Margin="27,0,27,27">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="28"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <local:GlassBorder Style="{StaticResource StepCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="MISES À JOUR" Style="{StaticResource AppSectionTitleStyle}"/>
+                                <TextBlock x:Name="VersionText" Style="{StaticResource AppCardTitleStyle}"/>
+                                <TextBlock x:Name="UpdateStatus" Style="{StaticResource TextStyle}"/>
+                                <WrapPanel>
+                                    <Button x:Name="CheckUpdateButton" Content="Rechercher" Margin="0,0,10,10" Click="CheckUpdate_Click"/>
+                                    <Button x:Name="DownloadUpdateButton" Content="Télécharger" Margin="0,0,10,10" Click="DownloadUpdate_Click"/>
+                                    <Button x:Name="InstallUpdateButton" Content="Installer et redémarrer" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,0,10,10" Click="InstallUpdate_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </local:GlassBorder>
+                        <local:GlassBorder Style="{StaticResource StepCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="DOSSIER DES TRADUCTIONS" Style="{StaticResource AppSectionTitleStyle}"/>
+                                <TextBlock x:Name="WorkRootText" Style="{StaticResource TextStyle}"/>
+                                <WrapPanel>
+                                    <Button Content="Changer…" Margin="0,0,10,0" Click="ChangeWorkRoot_Click"/>
+                                    <Button Content="Ouvrir" Click="OpenWorkRoot_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </local:GlassBorder>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <local:GlassBorder Style="{StaticResource StepCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="TRADUCTION AUTOMATIQUE" Style="{StaticResource AppSectionTitleStyle}"/>
+                                <TextBlock x:Name="ClaudeSettingsText" Style="{StaticResource TextStyle}"/>
+                            </StackPanel>
+                        </local:GlassBorder>
+                        <local:GlassBorder Style="{StaticResource StepCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="JEUX PRIS EN CHARGE" Style="{StaticResource AppSectionTitleStyle}"/>
+                                <TextBlock Style="{StaticResource TextStyle}" Margin="0"
+                                           Text="Traduction complète : jeux Unity (Mono) qui utilisent I2 Localization — patch prêt à l'emploi pour Lost and Found Co. Détection seulement : Unity IL2CPP, Unreal Engine, Godot, RPG Maker, Ren'Py et jeux à fichiers texte."/>
+                            </StackPanel>
+                        </local:GlassBorder>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- État et version : simple ligne de texte, comme InputOS. -->
+        <TextBlock x:Name="StatusText" Grid.Row="2" Margin="0,10,0,0" FontSize="12"
+                   Foreground="{DynamicResource AppSecondaryTextBrush}" TextTrimming="CharacterEllipsis"/>
+    </Grid>
+</Window>

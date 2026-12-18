@@ -1,0 +1,41 @@
+using System.IO;
+using System.Text.Json;
+
+namespace Traduxo.Services;
+
+/// <summary>Réglages enregistrés dans %APPDATA%\Traduxo\reglages.json.</summary>
+public sealed class AppSettings
+{
+    public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Traduxo");
+    private static readonly string FilePath = Path.Combine(Folder, "reglages.json");
+
+    public List<string> RecentGames { get; set; } = [];
+    public string WorkRoot { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Traduxo");
+
+    public static AppSettings Load()
+    {
+        try { return File.Exists(FilePath) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new() : new(); }
+        catch (Exception) { return new(); }   // réglages illisibles : on repart des valeurs par défaut
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception) { }   // un réglage non enregistré n'empêche pas de travailler
+    }
+
+    public void Remember(string game)
+    {
+        RecentGames.RemoveAll(g => string.Equals(g, game, StringComparison.OrdinalIgnoreCase));
+        RecentGames.Insert(0, game);
+        if (RecentGames.Count > 6) RecentGames.RemoveRange(6, RecentGames.Count - 6);
+        Save();
+    }
+
+    /// <summary>Dossier de travail d'un jeu : Documents\Traduxo\&lt;nom du dossier du jeu&gt;.</summary>
+    public string WorkDir(string game) => Path.Combine(WorkRoot, Path.GetFileName(Path.TrimEndingDirectorySeparator(game)));
+}

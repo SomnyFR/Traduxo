@@ -1,0 +1,366 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using Traduxo.Engine;
+using Traduxo.Services;
+
+namespace Traduxo.Views;
+
+public partial class MainWindow : Window
+{
+    private readonly AppSettings settings = AppSettings.Load();
+    private UpdateService? updates;
+    private string? game;
+    private Detection? detection;
+    private I2Source? source;       // lue une fois par jeu
+    private string? lastPatch;
+    private bool busy;
+
+    private sealed record IssueView(string Key, string Summary, string Translation);
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        ShowHome();
+        RefreshSettings();
+        Loaded += (_, _) => PageMotion.Enter(HomePage);
+        // Vérification : « --capture image.png [dossier du jeu] [page] » enregistre la fenêtre en image puis quitte.
+        var args = Environment.GetCommandLineArgs();
+        var capture = Array.IndexOf(args, "--capture");
+        if (capture > 0 && capture + 1 < args.Length)
+            ContentRendered += async (_, _) =>
+            {
+                if (capture + 2 < args.Length) OpenGame(args[capture + 2]);
+                if (capture + 3 < args.Length && args[capture + 3] == "parametres") Settings_Click(this, new RoutedEventArgs());
+                if (capture + 3 < args.Length && args[capture + 3] == "etapes")
+                {
+                    Extract_Click(this, new RoutedEventArgs());
+                    while (busy || ExtractResult.Text.Length == 0) await Task.Delay(100);
+                    Check_Click(this, new RoutedEventArgs());
+                    while (busy || CheckResult.Text.Length == 0) await Task.Delay(100);
+                    if (capture + 4 < args.Length && args[capture + 4] == "bas")
+                    {
+                        Build_Click(this, new RoutedEventArgs());
+                        while (busy || BuildResult.Text.Length == 0) await Task.Delay(100);
+                        StepsScroll.ScrollToBottom();
+                    }
+                }
+                await Task.Delay(900);   // fin des animations d'arrivée
+                var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
+                var root = (FrameworkElement)System.Windows.Media.VisualTreeHelper.GetChild(this, 0);   // fond + marges
+                var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)(root.ActualWidth * dpi.DpiScaleX), (int)(root.ActualHeight * dpi.DpiScaleY),
+                    dpi.PixelsPerInchX, dpi.PixelsPerInchY, System.Windows.Media.PixelFormats.Pbgra32);
+                bmp.Render(root);
+                var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+                using (var f = File.Create(args[capture + 1])) png.Save(f);
+                Application.Current.Shutdown();
+            };
+        // Essais : « --ecran2 » ouvre la fenêtre sur le deuxième écran, sans prendre le premier plan.
+        if (Environment.GetCommandLineArgs().Contains("--ecran2")
+            && System.Windows.Forms.Screen.AllScreens.FirstOrDefault(s => !s.Primary) is { } screen)
+        {
+            ShowActivated = false;
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            var area = screen.WorkingArea;
+            Left = area.Left + Math.Max(0, (area.Width - Width) / 2);
+            Top = area.Top + Math.Max(0, (area.Height - Height) / 2);
+        }
+    }
+
+    public void AttachUpdates(UpdateService service)
+    {
+        updates = service;
+        service.Changed += (_, _) => Dispatcher.BeginInvoke(RefreshUpdates);
+        RefreshUpdates();
+    }
+
+    // ---------------------------------------------------------------------------
+    // PAGES
+    // ---------------------------------------------------------------------------
+
+    private void Show(FrameworkElement page)
+    {
+        foreach (FrameworkElement p in new FrameworkElement[] { HomePage, GamePage, SettingsPage })
+            p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
+        BackButton.Visibility = page == HomePage ? Visibility.Collapsed : Visibility.Visible;
+        SettingsButton.Visibility = page == SettingsPage ? Visibility.Collapsed : Visibility.Visible;
+        PageMotion.Enter(page);
+    }
+
+    private void ShowHome()
+    {
+        RecentList.ItemsSource = settings.RecentGames.Where(Directory.Exists).ToList();
+        RecentTitle.Visibility = RecentList.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Show(HomePage);
+    }
+
+    private void Back_Click(object sender, RoutedEventArgs e)
+    {
+        if (SettingsPage.IsVisible && game != null) Show(GamePage);
+        else ShowHome();
+    }
+
+    private void Settings_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshSettings();
+        Show(SettingsPage);
+    }
+
+    // ---------------------------------------------------------------------------
+    // CHOIX DU JEU
+    // ---------------------------------------------------------------------------
+
+    private static string? PickFolder(string title, string? start = null)
+    {
+        using var dialog = new System.Windows.Forms.FolderBrowserDialog { Description = title, UseDescriptionForTitle = true, SelectedPath = start ?? "" };
+        return dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK ? dialog.SelectedPath : null;
+    }
+
+    private void ChooseGame_Click(object sender, RoutedEventArgs e)
+    {
+        var steam = @"C:\Program Files (x86)\Steam\steamapps\common";
+        var folder = PickFolder("Dossier d'installation du jeu", game != null ? Path.GetDirectoryName(game) : Directory.Exists(steam) ? steam : null);
+        if (folder != null) OpenGame(folder);
+    }
+
+    private void Recent_Click(object sender, RoutedEventArgs e) => OpenGame((string)((Button)sender).Tag);
+
+    private void OpenGame(string folder)
+    {
+        try { detection = GameDetector.Detect(folder); }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Traduxo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        game = folder;
+        source = null;
+        lastPatch = null;
+        settings.Remember(folder);
+
+        GameName.Text = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
+        GameEngine.Text = detection.Engine;
+        GameSupport.Text = detection.Supported ? "✔ Traduction possible" : "Pas encore pris en charge";
+        GameSupport.Foreground = (Brush)FindResource(detection.Supported ? "AppAccentBrush" : "AppHighlightBrush");
+        GameHints.Text = string.Join("\n", detection.TextHints.Select(h => "• " + h).Concat(detection.Notes));
+        WorkDirText.Text = settings.WorkDir(folder);
+        foreach (var t in new[] { ExtractResult, TranslateResult, CheckResult, BuildResult }) t.Text = "";
+        IssuesBox.Visibility = Visibility.Collapsed;
+        Steps.IsEnabled = detection.Supported;
+        Steps.Opacity = detection.Supported ? 1 : 0.5;
+        StepsScroll.ScrollToTop();
+        if (File.Exists(WorkFile))
+            ExtractResult.Text = $"Un fichier de travail existe déjà ({File.GetLastWriteTime(WorkFile):dd/MM/yyyy HH:mm}). Vous pouvez reprendre à l'étape 2.";
+        RefreshButtons();
+        Show(GamePage);
+        SetStatus($"{GameName.Text} : {detection.Engine}.");
+    }
+
+    private string WorkDir => settings.WorkDir(game!);
+    private string WorkFile => Path.Combine(WorkDir, Workflow.WorkFile);
+    private string TodoFile => Path.Combine(WorkDir, Workflow.TodoFile);
+    private string PatchFile => Path.Combine(WorkDir, "patch", Workflow.OutputFile);
+
+    // ---------------------------------------------------------------------------
+    // ÉTAPES
+    // ---------------------------------------------------------------------------
+
+    /// <summary>Lance un travail long hors de l'interface ; les boutons restent grisés pendant ce temps.</summary>
+    private async Task Run(string status, Func<IProgress<string>, Task> work)
+    {
+        if (busy) return;
+        busy = true;
+        RefreshButtons();
+        SetStatus(status);
+        try { await work(new Progress<string>(SetStatus)); }
+        catch (Exception ex)
+        {
+            SetStatus("Erreur : " + ex.Message);
+            MessageBox.Show(this, ex.Message, "Traduxo", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            busy = false;
+            RefreshButtons();
+        }
+    }
+
+    private async Task<I2Source> Source(IProgress<string> progress)
+    {
+        if (source != null) return source;
+        var d = detection!;
+        source = await Task.Run(() => Workflow.LoadSource(d, new Progress<string>(f => progress.Report($"Lecture de {f}…"))));
+        return source;
+    }
+
+    private async void Extract_Click(object sender, RoutedEventArgs e) => await Run("Lecture des textes du jeu…", async progress =>
+    {
+        var s = await Source(progress);
+        var dir = WorkDir;
+        var r = await Task.Run(() => Workflow.Extract(s, dir));
+        ExtractResult.Text = $"{r.Terms:N0} textes en {r.Languages} langues (version du {r.Version}). "
+                             + $"{r.Missing:N0} sans traduction française, {r.Identical:N0} identiques à l'anglais.";
+        SetStatus("Extraction terminée.");
+    });
+
+    private void OpenWork_Click(object sender, RoutedEventArgs e) => OpenFile(WorkFile);
+    private void OpenTodo_Click(object sender, RoutedEventArgs e) => OpenFile(TodoFile);
+    private void OpenWorkDir_Click(object sender, RoutedEventArgs e) { Directory.CreateDirectory(WorkDir); OpenFile(WorkDir); }
+
+    private async void Translate_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ClaudeTranslator.HasKey)
+        {
+            MessageBox.Show(this, ClaudeHelp, "Traduxo", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (!int.TryParse(TranslateMax.Text, out var max) || max <= 0)
+        {
+            MessageBox.Show(this, "Indiquez un nombre de textes supérieur à 0.", "Traduxo");
+            return;
+        }
+        if (MessageBox.Show(this, $"Envoyer au plus {max} textes à l'API Claude ? L'appel est facturé sur votre compte Anthropic. Une copie du fichier de travail est faite avant.",
+                "Traduxo", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        await Run("Traduction automatique…", async progress =>
+        {
+            var file = WorkFile;
+            var (headers, rows) = WorkCsv.Read(file);
+            int s = WorkCsv.Column(headers, "en"), d = WorkCsv.Column(headers, "fr");
+            var todo = rows.Where(r => WorkCsv.Status(r, s, d) == "manquant").Take(max).ToList();
+            if (todo.Count == 0) { TranslateResult.Text = "Rien à traduire : tous les textes ont une traduction."; return; }
+            File.Copy(file, file + ".bak", overwrite: true);
+            var result = await ClaudeTranslator.TranslateAsync(todo, s, d, headers[d - 2], progress, CancellationToken.None);
+            WorkCsv.Write(file, headers, rows);
+            TranslateResult.Text = $"{result.Done} traductions ajoutées. {result.Rejected.Count} rejetées (balises modifiées ou lot refusé), laissées vides."
+                                   + (result.Rejected.Count > 0 ? "\n" + string.Join("\n", result.Rejected.Take(8)) : "");
+            SetStatus("Traduction automatique terminée.");
+        });
+    }
+
+    private async void Check_Click(object sender, RoutedEventArgs e) => await Run("Contrôle des balises…", async _ =>
+    {
+        var file = WorkFile;
+        var r = await Task.Run(() => Workflow.Check(file));
+        CheckResult.Text = r.Issues.Count == 0
+            ? $"✔ Toutes les traductions ({r.Translated:N0}) gardent leurs balises. {r.Missing:N0} textes encore sans traduction."
+            : $"{r.Issues.Count} traductions n'ont pas les mêmes balises que l'anglais (sur {r.Translated:N0}). {r.Missing:N0} textes encore sans traduction.";
+        IssuesList.ItemsSource = r.Issues.Take(300).Select(i => new IssueView(i.Key,
+            string.Join("   ", new[] { i.Missing.Count > 0 ? "Manquantes : " + string.Join(" ", i.Missing) : "", i.Extra.Count > 0 ? "En trop : " + string.Join(" ", i.Extra) : "" }.Where(x => x.Length > 0)),
+            i.Translation)).ToList();
+        IssuesBox.Visibility = r.Issues.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SetStatus("Contrôle terminé.");
+    });
+
+    private async void Build_Click(object sender, RoutedEventArgs e) => await Run("Création du patch…", async progress =>
+    {
+        var s = await Source(progress);
+        var (file, output, d) = (WorkFile, PatchFile, detection!);
+        progress.Report("Création du patch et contrôle aller-retour…");
+        var r = await Task.Run(() => Workflow.Build(s, d, file, output));
+        if (!r.Ok)
+        {
+            BuildResult.Text = "Patch non créé :\n" + string.Join("\n", r.Errors.Take(12));
+            SetStatus("Patch non créé.");
+            return;
+        }
+        lastPatch = r.OutputFile;
+        BuildResult.Text = $"✔ Patch créé et vérifié cellule par cellule : {r.OutputFile}\n"
+                           + $"Pour l'utiliser, copiez-le dans : {r.InstallPath}"
+                           + (r.Losses.Count > 0 ? $"\nÀ savoir : {r.Losses.Count} cellules valent « - » ou ne contiennent que des guillemets ; le jeu les lira vides." : "");
+        SetStatus("Patch créé.");
+    });
+
+    private void OpenPatch_Click(object sender, RoutedEventArgs e)
+    {
+        var path = lastPatch ?? PatchFile;
+        if (File.Exists(path)) Process.Start("explorer.exe", $"/select,\"{path}\"");
+        else MessageBox.Show(this, "Le patch n'a pas encore été créé.", "Traduxo");
+    }
+
+    private void CopyInstall_Click(object sender, RoutedEventArgs e)
+    {
+        var target = Path.Combine(detection!.DataDir!, "StreamingAssets");
+        System.Windows.Clipboard.SetText(target);
+        SetStatus($"Emplacement copié : {target}");
+    }
+
+    private void RefreshButtons()
+    {
+        var hasWork = game != null && File.Exists(WorkFile);
+        ExtractButton.IsEnabled = !busy;
+        OpenTodoButton.IsEnabled = !busy && game != null && File.Exists(TodoFile);
+        OpenWorkButton.IsEnabled = hasWork;
+        TranslateButton.IsEnabled = !busy && hasWork;
+        CheckButton.IsEnabled = !busy && hasWork;
+        BuildButton.IsEnabled = !busy && hasWork;
+        OpenPatchButton.IsEnabled = game != null && File.Exists(lastPatch ?? PatchFile);
+        CopyInstallButton.IsEnabled = detection?.DataDir != null;
+        ClaudeInfo.Text = ClaudeTranslator.HasKey
+            ? "Clé API trouvée. Les textes manquants sont envoyés à Claude par lots ; toute traduction qui change les balises est rejetée."
+            : "Facultatif : définissez la variable d'environnement ANTHROPIC_API_KEY (clé de la console Anthropic), puis relancez Traduxo.";
+    }
+
+    // ---------------------------------------------------------------------------
+    // PARAMÈTRES
+    // ---------------------------------------------------------------------------
+
+    private const string ClaudeHelp =
+        "La traduction automatique utilise l'API Claude d'Anthropic (payante, à l'usage).\n\n"
+        + "1. Créez une clé sur console.anthropic.com.\n"
+        + "2. Enregistrez-la dans la variable d'environnement utilisateur ANTHROPIC_API_KEY.\n"
+        + "3. Relancez Traduxo.\n\n"
+        + "La clé n'est jamais enregistrée par Traduxo.";
+
+    private void RefreshSettings()
+    {
+        WorkRootText.Text = settings.WorkRoot;
+        ClaudeSettingsText.Text = (ClaudeTranslator.HasKey ? "Clé API trouvée (ANTHROPIC_API_KEY).\n\n" : "Aucune clé API trouvée.\n\n") + ClaudeHelp;
+    }
+
+    private void RefreshUpdates()
+    {
+        if (updates == null) return;
+        VersionText.Text = $"Traduxo {updates.CurrentVersion}";
+        UpdateStatus.Text = updates.Status;
+        CheckUpdateButton.IsEnabled = updates.CanCheck;
+        DownloadUpdateButton.Visibility = updates.CanDownload ? Visibility.Visible : Visibility.Collapsed;
+        InstallUpdateButton.Visibility = updates.CanInstall ? Visibility.Visible : Visibility.Collapsed;
+        if (!busy) SetStatus(StatusText.Text.Length == 0 ? "Prêt." : null);
+    }
+
+    private async void CheckUpdate_Click(object sender, RoutedEventArgs e) { if (updates != null) await updates.CheckAsync(); }
+    private async void DownloadUpdate_Click(object sender, RoutedEventArgs e) { if (updates != null) await updates.DownloadAsync(); }
+    private void InstallUpdate_Click(object sender, RoutedEventArgs e) => updates?.Install();
+
+    private void ChangeWorkRoot_Click(object sender, RoutedEventArgs e)
+    {
+        var folder = PickFolder("Dossier où ranger les traductions", settings.WorkRoot);
+        if (folder == null) return;
+        settings.WorkRoot = folder;
+        settings.Save();
+        RefreshSettings();
+        if (game != null) WorkDirText.Text = WorkDir;
+    }
+
+    private void OpenWorkRoot_Click(object sender, RoutedEventArgs e) { Directory.CreateDirectory(settings.WorkRoot); OpenFile(settings.WorkRoot); }
+
+    // ---------------------------------------------------------------------------
+    // OUTILS
+    // ---------------------------------------------------------------------------
+
+    private void OpenFile(string path)
+    {
+        if (!Path.Exists(path)) { MessageBox.Show(this, $"Introuvable : {path}", "Traduxo"); return; }
+        Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+    }
+
+    private string lastStatus = "";
+
+    private void SetStatus(string? text)
+    {
+        if (text != null) lastStatus = text;
+        var version = updates?.CurrentVersion ?? typeof(App).Assembly.GetName().Version?.ToString(3);
+        StatusText.Text = $"Traduxo {version}  ·  {lastStatus}" + (updates != null && !busy ? $"  ·  {updates.Status}" : "");
+    }
+}

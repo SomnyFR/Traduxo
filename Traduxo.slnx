@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Traduxo.Tests/Traduxo.Tests.csproj" />
+  <Project Path="Traduxo/Traduxo.csproj" />
+</Solution>
