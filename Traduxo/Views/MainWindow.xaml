@@ -49,16 +49,52 @@
                     <local:GlassBorder Style="{StaticResource AppCardStyle}" Margin="0,0,0,30">
                         <StackPanel>
                             <TextBlock Text="CHOISIR UN JEU" Style="{StaticResource AppSectionTitleStyle}"/>
-                            <TextBlock Text="Indiquez le dossier d'installation du jeu (celui qui contient son .exe). Traduxo reconnaît le moteur et vous dit si la traduction est possible."
+                            <TextBlock Text="Traduxo peut retrouver vos jeux installés (Steam, Epic Games, EA app, Battle.net, GOG, Ubisoft Connect, Rockstar, Riot, Amazon, Xbox, itch.io), ou vous pouvez indiquer vous-même le dossier d'un jeu. Il reconnaît le moteur et vous dit si la traduction est possible."
                                        Style="{StaticResource TextStyle}"/>
-                            <Button Content="Choisir le dossier du jeu…" Style="{StaticResource AppPrimaryButtonStyle}"
-                                    HorizontalAlignment="Left" Click="ChooseGame_Click"/>
+                            <WrapPanel>
+                                <Button x:Name="DetectButton" Content="Détecter mes jeux" Style="{StaticResource AppPrimaryButtonStyle}"
+                                        Margin="0,0,10,0" Click="Detect_Click"/>
+                                <Button Content="Choisir le dossier du jeu…" Click="ChooseGame_Click"/>
+                            </WrapPanel>
                             <TextBlock x:Name="RecentTitle" Text="RÉCENTS" Style="{StaticResource AppSectionTitleStyle}" Margin="0,24,0,10"/>
                             <ItemsControl x:Name="RecentList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Button Content="{Binding}" Tag="{Binding}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                                                 Margin="0,0,0,8" FontWeight="Normal" Click="Recent_Click"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </local:GlassBorder>
+
+                    <local:GlassBorder x:Name="LibraryCard" Style="{StaticResource AppCardStyle}" Margin="0,0,0,30" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="JEUX INSTALLÉS" Style="{StaticResource AppSectionTitleStyle}"/>
+                            <TextBlock x:Name="LibraryInfo" Style="{StaticResource TextStyle}"/>
+                            <DockPanel Margin="0,0,0,14">
+                                <TextBlock Text="Rechercher" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                                <TextBox x:Name="LibrarySearch" TextChanged="LibrarySearch_TextChanged" VerticalContentAlignment="Center"/>
+                            </DockPanel>
+                            <ItemsControl x:Name="LibraryList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Tag="{Binding Folder}" Click="LibraryGame_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                Margin="0,0,0,8" Padding="18,7" FontWeight="Normal" ToolTip="{Binding Folder}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Where}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="{Binding StatusBrush}"
+                                                           FontSize="12" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                                            </Grid>
+                                        </Button>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

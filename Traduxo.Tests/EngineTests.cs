@@ -153,6 +153,38 @@ public class LangueCibleTests
     }
 }
 
+public class GameLibraryTests
+{
+    [Fact]
+    public void ManifesteSteam()
+    {
+        const string acf = "\"AppState\"\n{\n\t\"appid\"\t\t\"2101390\"\n\t\"name\"\t\t\"Lost and Found Co.\"\n\t\"installdir\"\t\t\"Lost and Found Co\"\n}";
+        Assert.Equal("Lost and Found Co.", GameLibrary.AcfValue(acf, "name"));
+        Assert.Equal("Lost and Found Co", GameLibrary.AcfValue(acf, "installdir"));
+        Assert.Null(GameLibrary.AcfValue(acf, "absent"));
+    }
+
+    [Fact]
+    public void LanceursReconnusDansLeRegistre()
+    {
+        Assert.Equal("Riot", GameLibrary.UninstallLauncher("VALORANT", "Riot Games, Inc", "\"B:\\Riot Games\\Riot Client\\RiotClientServices.exe\" --uninstall-product=valorant"));
+        Assert.Null(GameLibrary.UninstallLauncher("Riot Client", "Riot Games, Inc", "RiotClientServices.exe --uninstall"));   // le lanceur lui-même
+        Assert.Equal("Battle.net", GameLibrary.UninstallLauncher("Diablo IV", "Blizzard Entertainment", "Battle.net.exe --uninstall"));
+        Assert.Equal("EA app", GameLibrary.UninstallLauncher("Battlefield 2042", "Electronic Arts", "EAInstaller\\Cleanup.exe"));
+        Assert.Equal("Amazon Games", GameLibrary.UninstallLauncher("Quake", "id Software", "\"C:\\Amazon Game Remover.exe\" -m Game"));
+        Assert.Null(GameLibrary.UninstallLauncher("Blender", "Blender Foundation", "steam.exe steam://uninstall/365670"));   // Steam : lu ailleurs
+    }
+
+    [Fact]
+    public void ScanDeCetteMachine()
+    {
+        var games = GameLibrary.Scan();
+        var lnf = Assert.Single(games, g => g.Folder.EndsWith(@"\Lost and Found Co", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("Steam", lnf.Launcher);
+        Assert.Equal(games.Count, games.Select(g => g.Folder.ToLowerInvariant()).Distinct().Count());   // pas de doublon
+    }
+}
+
 public class RealGameTests
 {
     private const string Game = @"D:\SteamLibrary\steamapps\common\Lost and Found Co";

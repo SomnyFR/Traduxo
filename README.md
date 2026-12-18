@@ -2,7 +2,7 @@
 
 Application Windows qui aide à traduire des jeux vidéo dans la langue de votre choix, sans jamais modifier leurs fichiers.
 
-1. **Choisir un jeu et une langue** : Traduxo reconnaît le moteur (Unity Mono/IL2CPP, Unreal, Godot, RPG Maker, Ren'Py, fichiers texte), dit si la traduction est possible et propose les langues déclarées par le jeu ; le choix est retenu pour chaque jeu.
+1. **Choisir un jeu et une langue** : « Détecter mes jeux » liste les jeux installés par Steam (toutes les bibliothèques), Epic Games, EA app, Battle.net, GOG, Ubisoft Connect, Rockstar, Riot, Amazon Games, Xbox et itch.io, ou bien on indique le dossier à la main. Traduxo reconnaît le moteur (Unity Mono/IL2CPP, Unreal, Godot, RPG Maker, Ren'Py, fichiers texte), dit si la traduction est possible et propose les langues déclarées par le jeu ; le choix est retenu pour chaque jeu.
 2. **Extraire** : tous les textes du jeu partent dans un fichier de travail (tableur, toutes langues), avec la liste de ce qui manque dans la langue cible (`a_traduire_<code>.csv`).
 3. **Traduire** : à la main dans Excel/LibreOffice, ou automatiquement avec l'API Claude (facultatif, clé dans la variable `ANTHROPIC_API_KEY`).
 4. **Contrôler** : chaque traduction doit garder les mêmes balises que le texte source (l'anglais s'il existe) (`<waitfor=0.3>`, `@perso:`, `{0}`…).

@@ -24,6 +24,28 @@ public partial class MainWindow : Window
         public override string ToString() => $"{Name} [{Code}]" + (Disabled ? " (désactivée)" : "");
     }
 
+    /// <summary>Ligne de la liste des jeux installés ; l'état se met à jour quand l'analyse du moteur se termine.</summary>
+    private sealed class GameRow(InstalledGame game) : System.ComponentModel.INotifyPropertyChanged
+    {
+        public string Name => game.Name;
+        public string Folder => game.Folder;
+        public string Launcher => game.Launcher;
+        public string Where => $"{game.Launcher} · {game.Folder}";
+        public string Status { get; private set; } = "Analyse…";
+        public Brush? StatusBrush { get; private set; }
+        public bool Supported { get; private set; }
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+        public void Set(string status, Brush brush, bool supported)
+        {
+            (Status, StatusBrush, Supported) = (status, brush, supported);
+            PropertyChanged?.Invoke(this, new(nameof(Status)));
+            PropertyChanged?.Invoke(this, new(nameof(StatusBrush)));
+        }
+    }
+
+    private List<GameRow> library = [];
+
     private string srcCode = "en";
     private LanguageItem? target;
 
@@ -39,7 +61,15 @@ public partial class MainWindow : Window
         if (capture > 0 && capture + 1 < args.Length)
             ContentRendered += async (_, _) =>
             {
-                if (capture + 2 < args.Length) OpenGame(args[capture + 2]);
+                if (capture + 2 < args.Length && args[capture + 2] == "detection")
+                {
+                    Detect_Click(this, new RoutedEventArgs());
+                    await Task.Delay(300);
+                    while (!DetectButton.IsEnabled) await Task.Delay(200);
+                    if (capture + 3 < args.Length) { LibrarySearch.Text = args[capture + 3]; await Task.Delay(100); }
+                    LibraryCard.BringIntoView();
+                }
+                else if (capture + 2 < args.Length) OpenGame(args[capture + 2]);
                 if (capture + 3 < args.Length && args[capture + 3] == "parametres") Settings_Click(this, new RoutedEventArgs());
                 if (capture + 3 < args.Length && args[capture + 3] == "etapes")
                 {
@@ -136,6 +166,65 @@ public partial class MainWindow : Window
     }
 
     private void Recent_Click(object sender, RoutedEventArgs e) => OpenGame((string)((Button)sender).Tag);
+    private void LibraryGame_Click(object sender, RoutedEventArgs e) => OpenGame((string)((Button)sender).Tag);
+
+    // ---------------------------------------------------------------------------
+    // DÉTECTION DES JEUX INSTALLÉS
+    // ---------------------------------------------------------------------------
+
+    private async void Detect_Click(object sender, RoutedEventArgs e)
+    {
+        DetectButton.IsEnabled = false;
+        LibraryCard.Visibility = Visibility.Visible;
+        LibraryInfo.Text = "Recherche des jeux installés…";
+        try
+        {
+            var games = await Task.Run(GameLibrary.Scan);
+            library = games.Select(g => new GameRow(g)).ToList();
+            ApplyLibraryFilter();
+            var perLauncher = string.Join(", ", library.GroupBy(r => r.Launcher).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"));
+            LibraryInfo.Text = library.Count == 0
+                ? "Aucun jeu trouvé. Indiquez le dossier du jeu avec « Choisir le dossier du jeu… »."
+                : $"{library.Count} jeux trouvés ({perLauncher}). Analyse des moteurs en cours…";
+            SetStatus($"{library.Count} jeux trouvés.");
+
+            // Analyse des moteurs en arrière-plan, deux jeux à la fois (disques durs) ; la liste reste cliquable.
+            Brush ok = (Brush)FindResource("AppAccentBrush"), other = (Brush)FindResource("AppSecondaryTextBrush");
+            using var gate = new SemaphoreSlim(2);
+            await Task.WhenAll(library.Select(async row =>
+            {
+                await gate.WaitAsync();
+                try
+                {
+                    var d = await Task.Run(() => GameDetector.Detect(row.Folder));
+                    row.Set(d.Supported ? "✔ Traduisible" : d.Engine, d.Supported ? ok : other, d.Supported);
+                }
+                catch (Exception) { row.Set("Illisible", other, false); }
+                finally { gate.Release(); }
+            }));
+            var ready = library.Where(r => r.Supported).Select(r => r.Name).ToList();
+            if (library.Count > 0)
+                LibraryInfo.Text = $"{library.Count} jeux trouvés ({perLauncher}). "
+                                   + ready.Count switch
+                                   {
+                                       0 => "Aucun n'est encore traduisible avec Traduxo.",
+                                       1 => $"Traduisible avec Traduxo : {ready[0].TrimEnd('.')}.",
+                                       _ => $"{ready.Count} traduisibles avec Traduxo : {string.Join(", ", ready.Take(5)).TrimEnd('.')}{(ready.Count > 5 ? "…" : ".")}",
+                                   }
+                                   + " Cliquez sur un jeu pour l'ouvrir.";
+        }
+        catch (Exception ex) { LibraryInfo.Text = "Recherche impossible : " + ex.Message; }
+        finally { DetectButton.IsEnabled = true; }
+    }
+
+    private void LibrarySearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) => ApplyLibraryFilter();
+
+    private void ApplyLibraryFilter()
+    {
+        var q = LibrarySearch.Text.Trim();
+        LibraryList.ItemsSource = q.Length == 0 ? library
+            : library.Where(r => r.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase) || r.Launcher.Contains(q, StringComparison.CurrentCultureIgnoreCase)).ToList();
+    }
 
     private void OpenGame(string folder)
     {
