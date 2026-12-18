@@ -185,6 +185,77 @@ public class GameLibraryTests
     }
 }
 
+public class CatalogTests
+{
+    private const string Game = @"D:\SteamLibrary\steamapps\common\Lost and Found Co";
+    private const string Pack = @"D:\Projets\traducteur-jeux\traductions\lost-and-found-co_fr.csv";
+    private const string PythonLoc = @"D:\Projets\traducteur-jeux\sortie\strings.loc";
+
+    private static string TempDir()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "traduxo-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+
+    [Fact]
+    public void IndexEtJeuReconnu()
+    {
+        var catalog = Catalog.Parse("""{"games":[{"id":"lnf","name":"Lost and Found Co.","dataFolder":"Lost and Found Co_Data","languages":[{"code":"fr","name":"Français","file":"lnf/fr.csv"}]}]}""");
+        var dir = TempDir();
+        try
+        {
+            Assert.Null(Catalog.Match(catalog, dir));
+            Directory.CreateDirectory(Path.Combine(dir, "Lost and Found Co_Data"));
+            var game = Assert.IsType<CatalogGame>(Catalog.Match(catalog, dir));
+            Assert.Equal("lnf/fr.csv", Assert.Single(game.Languages).File);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void InstallationGardeEtRendLeFichierDAvant()
+    {
+        var data = TempDir();
+        try
+        {
+            var loc = Catalog.LocPath(data);
+            Directory.CreateDirectory(Path.GetDirectoryName(loc)!);
+            File.WriteAllText(loc, "autre mod");
+            Catalog.Install(data, "traduxo 1", replacesOurs: false);
+            Catalog.Install(data, "traduxo 2", replacesOurs: true);   // réinstallation : la copie d'origine reste celle de l'autre mod
+            Assert.Equal("traduxo 2", File.ReadAllText(loc));
+            Assert.True(Catalog.Uninstall(data));
+            Assert.Equal("autre mod", File.ReadAllText(loc));
+            Assert.False(File.Exists(Path.Combine(Path.GetDirectoryName(loc)!, Catalog.BackupFile)));
+            Assert.False(Catalog.Uninstall(data));   // sans copie : le jeu revient à son état d'origine
+            Assert.False(File.Exists(loc));
+        }
+        finally { Directory.Delete(data, true); }
+    }
+
+    // Le paquet français publié, appliqué à la base du jeu : même strings.loc (hors horodatage) que celui de l'outil Python.
+    [Fact]
+    public void PaquetFrancaisSurLeVraiJeu()
+    {
+        if (!Directory.Exists(Game) || !File.Exists(Pack)) return;
+        var source = Workflow.LoadSource(GameDetector.Detect(Game));
+        var (loc, applied, unknown) = Catalog.Build(source, File.ReadAllText(Pack), "fr");
+        Assert.Equal(229, applied);
+        Assert.Empty(unknown);
+        var csv = LocFile.Read(loc).Csv;
+        var fr = 3 + Array.FindIndex(source.Headers, h => WorkCsv.Code(h) == "fr");
+        Assert.Contains(csv, r => r[0] == "_CharacterNames/count_friend02" && r[fr] == "P'tit Caillou");
+        foreach (var p in WorkCsv.Parse(File.ReadAllText(Pack)).Skip(1))
+        {
+            var en = source.Terms.First(t => t.Key == p[0]).Languages[Array.FindIndex(source.Headers, h => WorkCsv.Code(h) == "en")];
+            var (missing, extra) = Tags.Diff(en, p[1], "en", "fr");
+            Assert.True(missing.Count == 0 && extra.Count == 0, $"{p[0]} : balises différentes");
+        }
+        if (File.Exists(PythonLoc)) Assert.Equal(LocFile.Read(File.ReadAllText(PythonLoc)).Csv, csv);
+    }
+}
+
 public class RealGameTests
 {
     private const string Game = @"D:\SteamLibrary\steamapps\common\Lost and Found Co";

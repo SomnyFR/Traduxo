@@ -49,7 +49,7 @@
                     <local:GlassBorder Style="{StaticResource AppCardStyle}" Margin="0,0,0,30">
                         <StackPanel>
                             <TextBlock Text="CHOISIR UN JEU" Style="{StaticResource AppSectionTitleStyle}"/>
-                            <TextBlock Text="Traduxo peut retrouver vos jeux installés (Steam, Epic Games, EA app, Battle.net, GOG, Ubisoft Connect, Rockstar, Riot, Amazon, Xbox, itch.io), ou vous pouvez indiquer vous-même le dossier d'un jeu. Il reconnaît le moteur et vous dit si la traduction est possible."
+                            <TextBlock Text="Traduxo retrouve vos jeux installés (Steam, Epic Games, EA app, Battle.net, GOG, Ubisoft Connect, Rockstar, Riot, Amazon, Xbox, itch.io), ou vous indiquez vous-même le dossier d'un jeu. S'il existe une traduction pour ce jeu, vous l'installez en un clic."
                                        Style="{StaticResource TextStyle}"/>
                             <WrapPanel>
                                 <Button x:Name="DetectButton" Content="Détecter mes jeux" Style="{StaticResource AppPrimaryButtonStyle}"
@@ -115,6 +115,7 @@
                     <StackPanel>
                         <TextBlock Text="JEU" Style="{StaticResource AppSectionTitleStyle}"/>
                         <TextBlock x:Name="GameName" Style="{StaticResource AppHeadingStyle}" FontSize="28" Margin="0,0,0,10"/>
+                        <StackPanel x:Name="TranslatorInfo">
                         <TextBlock x:Name="GameEngine" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6"/>
                         <TextBlock x:Name="GameSupport" TextWrapping="Wrap" Margin="0,0,0,14"/>
                         <StackPanel x:Name="LanguagePanel">
@@ -128,12 +129,30 @@
                         <TextBlock Text="DOSSIER DE TRAVAIL" Style="{StaticResource AppSectionTitleStyle}" Margin="0,6,0,6"/>
                         <TextBlock x:Name="WorkDirText" Style="{StaticResource TextStyle}" FontSize="12"/>
                         <Button Content="Ouvrir le dossier de travail" HorizontalAlignment="Left" Margin="0,0,0,10" Click="OpenWorkDir_Click"/>
+                        </StackPanel>
                         <Button Content="Changer de jeu" HorizontalAlignment="Left" Click="ChooseGame_Click"/>
                     </StackPanel>
                 </local:GlassBorder>
 
                 <ScrollViewer x:Name="StepsScroll" Grid.Column="2" VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="Steps" Margin="27,0,27,27">
+
+                        <local:GlassBorder Style="{StaticResource StepCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="TRADUCTION" Style="{StaticResource AppSectionTitleStyle}"/>
+                                <TextBlock x:Name="InstallInfo" Style="{StaticResource TextStyle}"/>
+                                <StackPanel x:Name="InstallControls" Visibility="Collapsed">
+                                    <ComboBox x:Name="InstallLanguage" HorizontalAlignment="Left" MinWidth="260" Margin="0,0,0,12"/>
+                                    <WrapPanel>
+                                        <Button x:Name="InstallButton" Content="Installer la traduction" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,0,10,0" Click="Install_Click"/>
+                                        <Button x:Name="UninstallButton" Content="Désinstaller" Click="Uninstall_Click"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                                <TextBlock x:Name="InstallResult" Style="{StaticResource ResultStyle}"/>
+                            </StackPanel>
+                        </local:GlassBorder>
+
+                        <StackPanel x:Name="TranslatorSteps">
 
                         <local:GlassBorder Style="{StaticResource StepCardStyle}">
                             <StackPanel>
@@ -210,6 +229,7 @@
                                 <TextBlock x:Name="BuildResult" Style="{StaticResource ResultStyle}"/>
                             </StackPanel>
                         </local:GlassBorder>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
@@ -237,6 +257,13 @@
                         </local:GlassBorder>
                         <local:GlassBorder Style="{StaticResource StepCardStyle}">
                             <StackPanel>
+                                <TextBlock Text="MODE TRADUCTEUR" Style="{StaticResource AppSectionTitleStyle}"/>
+                                <CheckBox x:Name="TranslatorModeSwitch" Style="{StaticResource AppToggleSwitchStyle}" Click="TranslatorMode_Click"
+                                          Content="Outils pour préparer une traduction : extraction des textes, fichier de travail, contrôle et création du patch."/>
+                            </StackPanel>
+                        </local:GlassBorder>
+                        <local:GlassBorder x:Name="WorkRootCard" Style="{StaticResource StepCardStyle}">
+                            <StackPanel>
                                 <TextBlock Text="DOSSIER DES TRADUCTIONS" Style="{StaticResource AppSectionTitleStyle}"/>
                                 <TextBlock x:Name="WorkRootText" Style="{StaticResource TextStyle}"/>
                                 <WrapPanel>
@@ -246,7 +273,7 @@
                             </StackPanel>
                         </local:GlassBorder>
                     </StackPanel>
-                    <StackPanel Grid.Column="2">
+                    <StackPanel x:Name="TranslatorSettings" Grid.Column="2">
                         <local:GlassBorder Style="{StaticResource StepCardStyle}">
                             <StackPanel>
                                 <TextBlock Text="TRADUCTION AUTOMATIQUE" Style="{StaticResource AppSectionTitleStyle}"/>

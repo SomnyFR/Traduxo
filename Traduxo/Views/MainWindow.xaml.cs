@@ -24,24 +24,10 @@ public partial class MainWindow : Window
         public override string ToString() => $"{Name} [{Code}]" + (Disabled ? " (désactivée)" : "");
     }
 
-    /// <summary>Ligne de la liste des jeux installés ; l'état se met à jour quand l'analyse du moteur se termine.</summary>
-    private sealed class GameRow(InstalledGame game) : System.ComponentModel.INotifyPropertyChanged
+    /// <summary>Ligne de la liste des jeux installés.</summary>
+    private sealed record GameRow(string Name, string Folder, string Launcher, bool Available, string Status, Brush StatusBrush)
     {
-        public string Name => game.Name;
-        public string Folder => game.Folder;
-        public string Launcher => game.Launcher;
-        public string Where => $"{game.Launcher} · {game.Folder}";
-        public string Status { get; private set; } = "Analyse…";
-        public Brush? StatusBrush { get; private set; }
-        public bool Supported { get; private set; }
-        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
-
-        public void Set(string status, Brush brush, bool supported)
-        {
-            (Status, StatusBrush, Supported) = (status, brush, supported);
-            PropertyChanged?.Invoke(this, new(nameof(Status)));
-            PropertyChanged?.Invoke(this, new(nameof(StatusBrush)));
-        }
+        public string Where => $"{Launcher} · {Folder}";
     }
 
     private List<GameRow> library = [];
@@ -54,6 +40,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         ShowHome();
         RefreshSettings();
+        ApplyTranslatorMode();
         Loaded += (_, _) => PageMotion.Enter(HomePage);
         // Vérification : « --capture image.png [dossier du jeu] [page] » enregistre la fenêtre en image puis quitte.
         var args = Environment.GetCommandLineArgs();
@@ -69,7 +56,18 @@ public partial class MainWindow : Window
                     if (capture + 3 < args.Length) { LibrarySearch.Text = args[capture + 3]; await Task.Delay(100); }
                     LibraryCard.BringIntoView();
                 }
-                else if (capture + 2 < args.Length) OpenGame(args[capture + 2]);
+                else if (capture + 2 < args.Length)
+                {
+                    OpenGame(args[capture + 2]);
+                    while (InstallInfo.Text == SearchingText) await Task.Delay(100);
+                    if (capture + 3 < args.Length && args[capture + 3] is "installer" or "desinstaller")
+                    {
+                        while (busy) await Task.Delay(100);
+                        if (args[capture + 3] == "installer") Install_Click(this, new RoutedEventArgs());
+                        else Uninstall_Click(this, new RoutedEventArgs());
+                        while (busy) await Task.Delay(100);
+                    }
+                }
                 if (capture + 3 < args.Length && args[capture + 3] == "parametres") Settings_Click(this, new RoutedEventArgs());
                 if (capture + 3 < args.Length && args[capture + 3] == "etapes")
                 {
@@ -180,38 +178,21 @@ public partial class MainWindow : Window
         try
         {
             var games = await Task.Run(GameLibrary.Scan);
-            library = games.Select(g => new GameRow(g)).ToList();
+            var list = await GetCatalog();
+            Brush ok = (Brush)FindResource("AppAccentBrush"), other = (Brush)FindResource("AppSecondaryTextBrush");
+            library = games.Select(g => list != null && Catalog.Match(list, g.Folder) != null
+                                       ? new GameRow(g.Name, g.Folder, g.Launcher, true, "✔ Traduction disponible", ok)
+                                       : new GameRow(g.Name, g.Folder, g.Launcher, false, "Pas de traduction", other))
+                           .OrderByDescending(r => r.Available).ToList();   // les jeux traduits en tête
             ApplyLibraryFilter();
             var perLauncher = string.Join(", ", library.GroupBy(r => r.Launcher).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"));
-            LibraryInfo.Text = library.Count == 0
-                ? "Aucun jeu trouvé. Indiquez le dossier du jeu avec « Choisir le dossier du jeu… »."
-                : $"{library.Count} jeux trouvés ({perLauncher}). Analyse des moteurs en cours…";
+            var ready = library.Where(r => r.Available).Select(r => r.Name.TrimEnd('.')).ToList();
+            LibraryInfo.Text = library.Count == 0 ? "Aucun jeu trouvé. Indiquez le dossier du jeu avec « Choisir le dossier du jeu… »."
+                : $"{library.Count} jeux trouvés ({perLauncher}). "
+                  + (list == null ? "Liste des traductions injoignable : vérifiez votre connexion internet."
+                     : ready.Count == 0 ? "Pas encore de traduction pour vos jeux."
+                     : $"Traduction disponible pour : {string.Join(", ", ready)}. Cliquez sur un jeu pour l'ouvrir.");
             SetStatus($"{library.Count} jeux trouvés.");
-
-            // Analyse des moteurs en arrière-plan, deux jeux à la fois (disques durs) ; la liste reste cliquable.
-            Brush ok = (Brush)FindResource("AppAccentBrush"), other = (Brush)FindResource("AppSecondaryTextBrush");
-            using var gate = new SemaphoreSlim(2);
-            await Task.WhenAll(library.Select(async row =>
-            {
-                await gate.WaitAsync();
-                try
-                {
-                    var d = await Task.Run(() => GameDetector.Detect(row.Folder));
-                    row.Set(d.Supported ? "✔ Traduisible" : d.Engine, d.Supported ? ok : other, d.Supported);
-                }
-                catch (Exception) { row.Set("Illisible", other, false); }
-                finally { gate.Release(); }
-            }));
-            var ready = library.Where(r => r.Supported).Select(r => r.Name).ToList();
-            if (library.Count > 0)
-                LibraryInfo.Text = $"{library.Count} jeux trouvés ({perLauncher}). "
-                                   + ready.Count switch
-                                   {
-                                       0 => "Aucun n'est encore traduisible avec Traduxo.",
-                                       1 => $"Traduisible avec Traduxo : {ready[0].TrimEnd('.')}.",
-                                       _ => $"{ready.Count} traduisibles avec Traduxo : {string.Join(", ", ready.Take(5)).TrimEnd('.')}{(ready.Count > 5 ? "…" : ".")}",
-                                   }
-                                   + " Cliquez sur un jeu pour l'ouvrir.";
         }
         catch (Exception ex) { LibraryInfo.Text = "Recherche impossible : " + ex.Message; }
         finally { DetectButton.IsEnabled = true; }
@@ -247,8 +228,8 @@ public partial class MainWindow : Window
         WorkDirText.Text = settings.WorkDir(folder);
         foreach (var t in new[] { ExtractResult, TranslateResult, CheckResult, BuildResult }) t.Text = "";
         IssuesBox.Visibility = Visibility.Collapsed;
-        Steps.IsEnabled = detection.Supported;
-        Steps.Opacity = detection.Supported ? 1 : 0.5;
+        TranslatorSteps.IsEnabled = detection.Supported;
+        TranslatorSteps.Opacity = detection.Supported ? 1 : 0.5;
         StepsScroll.ScrollToTop();
         target = null;
         TargetLanguage.ItemsSource = null;
@@ -256,8 +237,74 @@ public partial class MainWindow : Window
         RefreshButtons();
         Show(GamePage);
         SetStatus($"{GameName.Text} : {detection.Engine}.");
-        if (detection.Supported) _ = LoadLanguages();
+        if (detection.Supported && settings.TranslatorMode) _ = LoadLanguages();   // langues de travail : utiles aux seuls traducteurs
+        _ = LoadInstallCard();
     }
+
+    // ---------------------------------------------------------------------------
+    // INSTALLATION D'UNE TRADUCTION PUBLIÉE
+    // ---------------------------------------------------------------------------
+
+    private const string SearchingText = "Recherche d'une traduction pour ce jeu…";
+    private List<CatalogGame>? catalog;
+
+    /// <summary>Liste des traductions publiées ; null hors ligne (on réessaie à la prochaine ouverture).</summary>
+    private async Task<List<CatalogGame>?> GetCatalog()
+    {
+        try { return catalog ??= await Catalog.LoadAsync(); }
+        catch (Exception) { return null; }
+    }
+
+    private async Task LoadInstallCard()
+    {
+        var folder = game!;
+        InstallControls.Visibility = Visibility.Collapsed;
+        InstallResult.Text = "";
+        InstallInfo.Text = SearchingText;
+        var list = await GetCatalog();
+        if (folder != game) return;   // un autre jeu a été ouvert entre-temps
+        var entry = list == null ? null : Catalog.Match(list, folder);
+        InstallInfo.Text = list == null ? "Impossible de joindre la liste des traductions. Vérifiez votre connexion internet, puis rouvrez le jeu."
+            : entry == null ? "Pas encore de traduction pour ce jeu."
+            : "Choisissez la langue puis installez. Traduxo ajoute la traduction au jeu sans modifier ses fichiers ; « Désinstaller » le remet comme avant.";
+        if (entry == null) return;
+        var installed = settings.InstalledTranslations.GetValueOrDefault(folder);
+        var ui = System.Globalization.CultureInfo.CurrentUICulture;
+        InstallLanguage.ItemsSource = entry.Languages;
+        InstallLanguage.SelectedItem = entry.Languages.FirstOrDefault(l => l.Code == installed)
+                                       ?? entry.Languages.FirstOrDefault(l => l.Code == ui.Name || l.Code == ui.TwoLetterISOLanguageName)
+                                       ?? entry.Languages[0];
+        if (installed != null) InstallResult.Text = $"Installée : {entry.Languages.FirstOrDefault(l => l.Code == installed)?.Name ?? installed}.";
+        InstallControls.Visibility = Visibility.Visible;
+        RefreshButtons();
+    }
+
+    private async void Install_Click(object sender, RoutedEventArgs e) => await Run("Téléchargement de la traduction…", async progress =>
+    {
+        var (folder, pack, dataDir) = (game!, (CatalogPack)InstallLanguage.SelectedItem, detection!.DataDir!);
+        var csv = await Catalog.DownloadAsync(pack);
+        var s = await Source(progress);
+        SetStatus("Préparation de la traduction…");
+        var (loc, applied, unknown) = await Task.Run(() => Catalog.Build(s, csv, pack.Code));
+        var ours = settings.InstalledTranslations.ContainsKey(folder);
+        await Task.Run(() => Catalog.Install(dataDir, loc, ours));
+        settings.InstalledTranslations[folder] = pack.Code;
+        settings.Save();
+        InstallResult.Text = $"✔ {pack.Name} installé ({applied:N0} textes traduits). Lancez le jeu et choisissez {pack.Name} dans ses options."
+                             + (unknown.Count > 0 ? $"\n{unknown.Count:N0} textes ne correspondent plus au jeu (mis à jour ?) et ont été ignorés." : "");
+        SetStatus($"Traduction {pack.Name} installée.");
+    });
+
+    private async void Uninstall_Click(object sender, RoutedEventArgs e) => await Run("Désinstallation de la traduction…", async _ =>
+    {
+        var (folder, dataDir) = (game!, detection!.DataDir!);
+        var restored = await Task.Run(() => Catalog.Uninstall(dataDir));
+        settings.InstalledTranslations.Remove(folder);
+        settings.Save();
+        InstallResult.Text = restored ? "Traduction désinstallée : le fichier de traduction présent avant Traduxo a été remis."
+                                      : "Traduction désinstallée : le jeu est revenu à son état d'origine.";
+        SetStatus("Traduction désinstallée.");
+    });
 
     /// <summary>Lit les langues de la base du jeu et sélectionne la langue cible : celle déjà choisie pour ce jeu, sinon celle de Windows.</summary>
     private Task LoadLanguages() => Run("Lecture des langues du jeu…", async progress =>
@@ -447,6 +494,8 @@ public partial class MainWindow : Window
         BuildButton.IsEnabled = !busy && hasWork;
         OpenPatchButton.IsEnabled = game != null && File.Exists(lastPatch ?? PatchFile);
         CopyInstallButton.IsEnabled = detection?.DataDir != null;
+        InstallButton.IsEnabled = !busy && InstallLanguage.SelectedItem != null && detection?.DataDir != null;
+        UninstallButton.IsEnabled = !busy && game != null && settings.InstalledTranslations.ContainsKey(game);
         ClaudeInfo.Text = ClaudeTranslator.HasKey
             ? "Clé API trouvée. Les textes manquants sont envoyés à Claude par lots ; toute traduction qui change les balises est rejetée."
             : "Facultatif : définissez la variable d'environnement ANTHROPIC_API_KEY (clé de la console Anthropic), puis relancez Traduxo.";
@@ -462,6 +511,21 @@ public partial class MainWindow : Window
         + "2. Enregistrez-la dans la variable d'environnement utilisateur ANTHROPIC_API_KEY.\n"
         + "3. Relancez Traduxo.\n\n"
         + "La clé n'est jamais enregistrée par Traduxo.";
+
+    private void TranslatorMode_Click(object sender, RoutedEventArgs e)
+    {
+        settings.TranslatorMode = TranslatorModeSwitch.IsChecked == true;
+        settings.Save();
+        ApplyTranslatorMode();
+        if (settings.TranslatorMode && detection?.Supported == true && TargetLanguage.ItemsSource == null) _ = LoadLanguages();
+    }
+
+    private void ApplyTranslatorMode()
+    {
+        TranslatorModeSwitch.IsChecked = settings.TranslatorMode;
+        var v = settings.TranslatorMode ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var element in new UIElement[] { TranslatorInfo, TranslatorSteps, WorkRootCard, TranslatorSettings }) element.Visibility = v;
+    }
 
     private void RefreshSettings()
     {

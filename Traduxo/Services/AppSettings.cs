@@ -12,6 +12,10 @@ public sealed class AppSettings
     public List<string> RecentGames { get; set; } = [];
     /// <summary>Langue cible choisie pour chaque jeu (dossier du jeu → code de langue, ex. « de »).</summary>
     public Dictionary<string, string> TargetLanguages { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Traductions installées par Traduxo (dossier du jeu → code de langue) : sert à ne jamais prendre le strings.loc d'un autre pour le nôtre.</summary>
+    public Dictionary<string, string> InstalledTranslations { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Affiche les outils de traduction (extraction, fichier de travail, patch) ; les joueurs n'en ont pas besoin.</summary>
+    public bool TranslatorMode { get; set; }
     public string WorkRoot { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Traduxo");
 
     public static AppSettings Load()

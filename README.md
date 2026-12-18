@@ -1,14 +1,25 @@
 # Traduxo
 
-Application Windows qui aide à traduire des jeux vidéo dans la langue de votre choix, sans jamais modifier leurs fichiers.
+Application Windows qui installe en un clic des traductions de jeux vidéo, sans modifier les fichiers du jeu.
 
-1. **Choisir un jeu et une langue** : « Détecter mes jeux » liste les jeux installés par Steam (toutes les bibliothèques), Epic Games, EA app, Battle.net, GOG, Ubisoft Connect, Rockstar, Riot, Amazon Games, Xbox et itch.io, ou bien on indique le dossier à la main. Traduxo reconnaît le moteur (Unity Mono/IL2CPP, Unreal, Godot, RPG Maker, Ren'Py, fichiers texte), dit si la traduction est possible et propose les langues déclarées par le jeu ; le choix est retenu pour chaque jeu.
-2. **Extraire** : tous les textes du jeu partent dans un fichier de travail (tableur, toutes langues), avec la liste de ce qui manque dans la langue cible (`a_traduire_<code>.csv`).
-3. **Traduire** : à la main dans Excel/LibreOffice, ou automatiquement avec l'API Claude (facultatif, clé dans la variable `ANTHROPIC_API_KEY`).
-4. **Contrôler** : chaque traduction doit garder les mêmes balises que le texte source (l'anglais s'il existe) (`<waitfor=0.3>`, `@perso:`, `{0}`…).
-5. **Créer le patch** : le fichier produit est relu comme le jeu le lira et comparé cellule par cellule avant d'être écrit.
+## Pour les joueurs
 
-Prise en charge complète aujourd'hui : jeux Unity (Mono) avec I2 Localization, patch prêt à l'emploi pour *Lost and Found Co.* (`StreamingAssets\strings.loc`). Seules les langues que le jeu déclare déjà sont proposées ; une langue désactivée par le jeu peut être traduite, mais le jeu risque de ne pas la proposer.
+1. **Trouver son jeu** : « Détecter mes jeux » liste les jeux installés par Steam (toutes les bibliothèques), Epic Games, EA app, Battle.net, GOG, Ubisoft Connect, Rockstar, Riot, Amazon Games, Xbox et itch.io, ou bien on indique le dossier à la main. Les jeux pour lesquels une traduction existe sont marqués « Traduction disponible ».
+2. **Installer** : on choisit la langue, puis « Installer la traduction ». Traduxo télécharge la traduction depuis la branche [`traductions`](https://github.com/SomnyFR/Traduxo/tree/traductions), reconstruit le patch à partir du jeu du joueur, le vérifie et l'ajoute au jeu.
+3. **Désinstaller** remet le jeu comme avant (un fichier de traduction déjà présent est mis de côté à l'installation, puis rendu).
+
+Traductions disponibles : *Lost and Found Co.* en français. Les traductions sont faites à la demande, jeu par jeu, et publiées sur la branche `traductions` (format décrit dans son README).
+
+## Mode traducteur
+
+Activable dans les Paramètres, il affiche les outils qui servent à préparer une traduction :
+
+1. **Extraire** : tous les textes du jeu partent dans un fichier de travail (tableur, toutes langues), avec la liste de ce qui manque dans la langue cible (`a_traduire_<code>.csv`).
+2. **Traduire** : à la main dans Excel/LibreOffice, ou automatiquement avec l'API Claude (facultatif, clé dans la variable `ANTHROPIC_API_KEY`).
+3. **Contrôler** : chaque traduction doit garder les mêmes balises que le texte source (l'anglais s'il existe) (`<waitfor=0.3>`, `@perso:`, `{0}`…).
+4. **Créer le patch** : le fichier produit est relu comme le jeu le lira et comparé cellule par cellule avant d'être écrit.
+
+Prise en charge complète aujourd'hui : jeux Unity (Mono) avec I2 Localization (`StreamingAssets\strings.loc`). Seules les langues que le jeu déclare déjà sont proposées ; une langue désactivée par le jeu peut être traduite, mais le jeu risque de ne pas la proposer.
 
 Les mises à jour arrivent par les releases GitHub : Traduxo propose de les télécharger, puis de les installer ; rien ne se fait sans votre accord.
 
