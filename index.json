@@ -1,0 +1,12 @@
+{
+  "games": [
+    {
+      "id": "lost-and-found-co",
+      "name": "Lost and Found Co.",
+      "dataFolder": "Lost and Found Co_Data",
+      "languages": [
+        { "code": "fr", "name": "Français", "file": "lost-and-found-co/fr.csv" }
+      ]
+    }
+  ]
+}

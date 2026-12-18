@@ -1,0 +1,230 @@
+Key,fr
+_MainMenu/_Renovate/_Set/SideGate,Portail latéral
+_MainMenu/_Feature/StoryLog_Name,Journal de l'histoire
+_ToDo/R024_SQ_GraveVisit,Se recueillir sur les tombes des héros
+_Editor/_ScreenFilter/Sharp,Net
+_Editor/_ScreenFilter/Pop,Pop
+_Editor/_ScreenFilter/Soft,Doux
+_Editor/_ScreenFilter/Dramatic,Dramatique
+_Editor/_ScreenFilter/Film,Pellicule
+_Editor/_ScreenFilter/Monochrome,Monochrome
+_Editor/_ScreenFilter/Antique,Ancien
+_Editor/_ScreenFilter/JapanVibe1,Japon
+_CharacterNames/count_friend01,Princesse Fondelune
+_CharacterNames/count_friend02,P'tit Caillou
+_CharacterNames/count_friend03,M. Douillet
+_StoryLog/S001_COMIC_OP,Un matin pas comme les autres
+_StoryLog/S001_INTRO,Ahhhhhh ! Mon téléphone !
+_StoryLog/S001_A001_END,Les infos du matin
+_StoryLog/S001_A002_START,Voilà Kate !
+_StoryLog/S001_A002_END,La déesse oubliée
+_StoryLog/S001_COMIC_ACT2,La faute au taiyaki
+_StoryLog/S001_A003_START,L'étincelle d'une idée
+_StoryLog/S001_OUTRO_1,Mon Ducky porte-bonheur
+_StoryLog/S001_COMIC_ED,La transformation de Ducky
+_StoryLog/S001_OUTRO_2,Fonder une entreprise ?
+_StoryLog/S001_LOBBY,Je m'appelle Ducky ?
+_StoryLog/S002_COMIC_OP,"Ducky, attrape ce renard !"
+_StoryLog/S002_A001_START,Un camion… à oreilles de renard !?
+_StoryLog/S002_COMIC_ED_1,La surprise du renard
+_StoryLog/S002_A004_END,Un kaki pour ta peine
+_StoryLog/S002_COMIC_ED_2,Une marée de renards
+_StoryLog/S002_A005_START,La cachette secrète de Kit
+_StoryLog/S002_LOBBY,"D-Déesse, ton corps…"
+_StoryLog/S003_COMIC_OP,"Debout, Ducky !"
+_StoryLog/S003_A001_START,Un invité inattendu
+_StoryLog/S003_COMIC_ED,"Ducky, à votre service"
+_StoryLog/S003_OUTRO,Tout est bien qui finit bien ?
+_StoryLog/S003_LOBBY,Le garde-manger est vide !
+_StoryLog/S003_GATE,Une invitation louche
+_StoryLog/S004_COMIC_OP,Bienvenue au Groupe OK !
+_StoryLog/S004_A001_START,Dans l'antre de Zorro
+_StoryLog/S004_A001_END_1,"Le plan « génial » de Zorro"
+_StoryLog/S004_COMIC_ED,"Désolée, j'ai à faire"
+_StoryLog/S004_A001_END_2,Un plan dans l'ombre ?
+_StoryLog/S004_LOBBY,Mon futur associé
+_StoryLog/S004_GATE,Vous avez 1 nouvelle requête
+_StoryLog/S005_COMIC_OP,Notre premier client est un enfant !?
+_StoryLog/S005_A001_START,La requête de Kenta et la malédiction de Juju
+_StoryLog/S005_A001_END,Un goûter plein de nostalgie
+_StoryLog/S005_COMIC_ED,"Une fin « sucrée »"
+_StoryLog/S005_LOBBY,"Peinture fraîche, nouveau départ !"
+_StoryLog/S005_GATE_1,"Coucou ! Moi, c'est McChonk !"
+_StoryLog/S005_GATE_2,Comment devenir populaire
+_StoryLog/S006_COMIC_OP,Bienvenue au centre commercial Sunshine
+_StoryLog/S006_A001_START,Notre deuxième client est un chien !?
+_StoryLog/S006_A001_END,Au secours de la baby-sitter débutante
+_StoryLog/S006_COMIC_ED,Je ne suis PAS le monstre lézard !
+_StoryLog/S006_LOBBY,"Les gens lisent encore les prospectus ?"
+_StoryLog/S007_COMIC_OP,Distribution de prospectus !
+_StoryLog/S007_A001_START,Ellie la malchanceuse
+_StoryLog/S007_A002_START,La déduction de Ducky
+_StoryLog/S007_A002_END_1,Billet de concert retrouvé !
+_StoryLog/S007_COMIC_ED,Le secret du billet
+_StoryLog/S007_A002_END_2,Mystère résolu
+_StoryLog/S007_LOBBY,Une pluie de bonnes nouvelles
+_StoryLog/S007_GATE,Victimes de notre succès
+_StoryLog/S008_COMIC_OP,Bienvenue dans la jungle Amazing
+_StoryLog/S008_INTRO,Tu viens avec nous !
+_StoryLog/S008_A001_START,C'est Chisel !
+_StoryLog/S008_A001_END,Badu le gros poisson-chat
+_StoryLog/S008_A002_START,Passons au plan B
+_StoryLog/S008_A002_END_1,La bombe de Mei
+_StoryLog/S008_COMIC_ED,L'affrontement contre Badu
+_StoryLog/S008_A002_END_2,Tout va mieux maintenant
+_StoryLog/S008_OUTRO,"Bon retour, Chisel"
+_StoryLog/S008_LOBBY,Chisel inspecte la maison
+_StoryLog/S008_GATE,La queue disparue
+_StoryLog/S009_COMIC_OP,Bienvenue sur l'île de la Cruche Joyeuse
+_StoryLog/S009_A001_START,Le bar de Mallet
+_StoryLog/S009_A001_END,Le défi du smoothie
+_StoryLog/S009_A002_START,Je connais quelqu'un
+_StoryLog/S009_A002_END,Le dieu du smoothie
+_StoryLog/S009_A003_END,Le smoothie de Mei
+_StoryLog/S009_A004_END,Vérité et choix
+_StoryLog/S009_A005_END_1,Le dernier ingrédient
+_StoryLog/S009_COMIC_ED,Duel de smoothies !
+_StoryLog/S009_A005_END_2,Une victoire délicieuse
+_StoryLog/S009_OUTRO,L'ingrédient intérieur
+_StoryLog/S009_LOBBY,Retour à la maison
+_StoryLog/S009_GATE_1,Le gâteau de la réconciliation
+_StoryLog/S009_GATE_2,Triomphe absolu !
+_StoryLog/S010_COMIC_OP,Un matin chaotique
+_StoryLog/S010_INTRO,Une accusation sournoise
+_StoryLog/S010_A001_START,La lumière du V-Ranger
+_StoryLog/S010_A002_END,Le retour de la déesse
+_StoryLog/S010_OUTRO,La promesse de la déesse
+_StoryLog/S010_LOBBY,Après ce jour-là
+_StoryLog/S011_OP,Un grand jour
+_StoryLog/S011_A001_START,Préparatifs de la fête
+_StoryLog/S011_A001_END,Où est Mei ?
+_StoryLog/S011_A002_END_1,"Merci, Ducky"
+_StoryLog/S011_A002_END_2,Bon retour parmi nous
+_StoryLog/S011_ED,Photo de groupe !
+_StoryLog/R007_INTRO,Assistante de salon intérimaire
+_StoryLog/R011_A001_END,Le nouveau patron du bar
+_StoryLog/R011_A003_END,Le souvenir du capitaine
+_StoryLog/R013_A001_END,La cause de l'allergie !
+_StoryLog/R019_1_A001_START,Les vacances d'été (?)
+_StoryLog/R019_1_A002_START,100 % naturel
+_StoryLog/R019_1_A003_START,Au travail dans les champs !
+_StoryLog/R019_1_A003_END,L'été ne fait que commencer
+_StoryLog/R020_COMIC_OP,Un matin chez Mamie
+_StoryLog/R020_INTRO,La requête de Mamie
+_StoryLog/R020_A002_START,Des bruits dans la nuit
+_StoryLog/R020_COMIC_ED,La chanson de l'été
+_StoryLog/R020_A002_END,Le miracle de l'esprit
+_StoryLog/R022_A001_START,Une fête qui s'efface
+_StoryLog/R022_A001_END,Reconstruire le bateau rituel
+_StoryLog/R022_A003_START,Les objets du rituel
+_StoryLog/R022_A003_END,Le héros rouge
+_StoryLog/R024_INTRO,Une requête effrayante
+_StoryLog/R024_A001_END,Déguisons-nous !
+_StoryLog/R024_A002_END,La collectionneuse d'émotions
+_StoryLog/R024_A003_START,Dernière étape
+_StoryLog/R024_A004_END,Un amour plus fort que la mort
+_StoryLog/R028_COMIC_OP,Le chemin du retour
+_StoryLog/R028_A001_START_1,Accident dans le brouillard
+_StoryLog/R028_A001_START_2,L'école des ninjas
+_StoryLog/R028_A001_END,Sur les traces du maître
+_StoryLog/R028_A002_START,Le maître ninja
+_StoryLog/R028_A002_END_1,La forêt de bambous cachée
+_StoryLog/R028_A002_END_2,La divinité de la forêt
+_StoryLog/R028_A003_END_1,Ducky contre KOZ
+_StoryLog/R028_COMIC_ED,Intervention divine
+_StoryLog/R028_A003_END_2,Le calme après la tempête
+_StoryLog/R038_A001_START,Purification feng shui
+_StoryLog/R039_INTRO,Petit boulot au fast-food
+_StoryLog/R039_A001_START,Des plats mignons pour la dame lapin
+_StoryLog/R039_A002_START,Des plats stylés pour les motards
+_StoryLog/R039_A003_START,Des plats à cervelle pour les zombies
+_StoryLog/R039_A004_START,Des plats de combat entre Paradis et Enfer
+_StoryLog/R039_OUTRO,Payés en buffet à volonté !
+_StoryLog/R040_A001_START,La bataille des soldes de printemps
+_StoryLog/R040_A001_END,Payé juste à temps
+_StoryLog/R041_INTRO,C'est le jour de congé !
+_StoryLog/R041_A002_END,Aider Kenta à faire le ménage
+_StoryLog/R041_A003_END,Un bon repas
+_StoryLog/R027_INTRO,Une invitation mystérieuse
+_StoryLog/R027_A001_START,Trouver l'invité
+_StoryLog/R027_A002_START,Un festin spécial
+_StoryLog/R027_A003_END,Merci pour le repas
+_General/_GameShare/Title,GameShare
+_General/_GameShare/Session,Session
+_General/_GameShare/None,Aucun
+_General/_GameShare/LocalUsers,Utilisateurs locaux
+_General/_GameShare/GameChat,Chat de jeu
+_General/_GameShare/Resume,Reprendre GameShare
+_Instapix/_Feed/Feed_PIX005_Tag,#Meowzaki #Manga #ContinueDeDessiner
+_Instapix/_Feed/Feed_PIX006_Tag,#JohnLemon #LemonGang <br>#CitronPourLaVie #Musique
+_Instapix/_Feed/Feed_PIX008_Tag,#Afrodite #Salon #Beauté #Chicstreet
+_Instapix/_Feed/Feed_PIX009_Tag,#MainsPinces #DesignerDeBuissons <br>#ClicClac
+_Instapix/_Feed/Feed_PIX010_Tag,#IroningMan #HérosDeLaLessive
+_Instapix/_Feed/Feed_PIX012_Tag,#RockStar #Amabie #TournéeMondiale #OUAIIIIS
+_Instapix/_Feed/Feed_PIX013_Tag,#Vangoat #Art #ŒuvreDuJour <br>#CielÉtoilé
+_Instapix/_Feed/Feed_PIX015_Tag,#Labibi #ArcEnCiel #Mignon #Créature
+_Instapix/_Feed/Feed_PIX016_Tag,#Momotaro #EnfantPerdu #Police #Ferme
+_Instapix/_Feed/Feed_PIX018_Tag,#Goemonke #Ninja #Auseccours #PasUnVoleur
+_Instapix/_Feed/Feed_PIX019_Tag,#Chien #Bus #ChienBus??? #ChienMignon <br>#Ouaf
+_General/Random,Aléatoire
+_General/_Settings/ToggleVibration,Activer les vibrations
+_General/_Settings/ToggleExtraMouse,Activer la prise en charge de la souris
+_General/_Settings/ToggleGyro,Activer le gyroscope
+_General/_Settings/Gyro,Gyroscope
+_General/_Settings/Gyro/Sensitivity,Sensibilité
+_General/_Settings/Gyro/Snappiness,Réactivité
+_General/_Settings/Gyro/ToggleAdaptiveSmoothing,Utiliser le lissage adaptatif
+_General/_Settings/AddPlayer,Ajouter un joueur
+_General/_Gamescom/StageSelect,Choisir un niveau
+_General/_Gamescom/TimeLeft,{[TIME]} min restantes
+_General/_Gamescom/AnyButtonToStart,Appuyez sur n'importe quel bouton pour commencer
+_General/_Gamescom/BackToStageSelection,Retour à la <color=#EF881A>sélection des niveaux ?</color>
+_General/_Title/TapToStartTouchScreen,Touchez pour commencer
+_ItemSet/S1K608800R,Soirée douceur
+_ItemSet/S1K608B2AS,Home cinéma
+_ItemSet/S1K609E1J0,Après les cours
+_ItemSet/S1K60AB07L,Le dressing de la dame en rouge
+_ItemSet/S1K60AHJR5,La fanfare des mascottes
+_ItemSet/S1K635VK52,Prendre des notes
+_MainMenu/_Coupon/_Dialogue/Idle,"Héhé, entre donc, l'ami~"
+_MainMenu/_Coupon/_Dialogue/Valid,"Hoho ! Par ici, l'ami !"
+_MainMenu/_Coupon/_Dialogue/Invalid,"Hmm, ça ne m'a pas l'air bon. Réessaie !"
+_MainMenu/_Coupon/_Dialogue/AlreadyUsed,"Hé, tu l'as déjà utilisé, celui-là !"
+_Objective/R042_OBJ_Lust,Luxure
+_Objective/R042_OBJ_Lust_Hint,A déclenché une guerre de shippers sans merci.
+_Objective/R042_OBJ_Lust_ExtraHint,"Une fanfiction, ça ne peut pas être si grave, si ?"
+_Objective/R042_OBJ_Sloth,Paresse
+_Objective/R042_OBJ_Sloth_Hint,Trop flemmard pour aider, il est allé dormir.
+_Objective/R042_OBJ_Sloth_ExtraHint,La piste des flèches perdues.
+_Objective/R042_OBJ_Wrath,Colère
+_Objective/R042_OBJ_Wrath_Hint,Le plus rouge de la bande.
+_Objective/R042_OBJ_Wrath_ExtraHint,Un loup déguisé en mouton.
+_Objective/R042_OBJ_Greed,Avarice
+_Objective/R042_OBJ_Greed_Hint,"Ne vise que les riches, il traque sa prochaine proie."
+_Objective/R042_OBJ_Greed_ExtraHint,Le coin repas au bord du lac.
+_Objective/R042_OBJ_Envy,Envie
+_Objective/R042_OBJ_Envy_Hint,"Vert de jalousie, et caché sous quelque chose de vert."
+_Objective/R042_OBJ_Envy_ExtraHint,Les nénuphars.
+_Objective/R042_OBJ_Pride,Orgueil
+_Objective/R042_OBJ_Pride_Hint,A provoqué une épidémie d'émos.
+_Objective/R042_OBJ_Pride_ExtraHint,Derrière un oiseau de pierre.
+_Objective/R042_OBJ_Gluttony,Gourmandise
+_Objective/R042_OBJ_Gluttony_Hint,"Ses tirs étaient précis, mais ils ont quand même traversé la cible."
+_Objective/R042_OBJ_Gluttony_ExtraHint,Le passe-plat du 2e étage.
+_Objective/R042_OBJ_Afrodite,Afrodite
+_Objective/R042_OBJ_Afrodite_Hint,Entre les deux ponts.
+_Objective/R042_OBJ_Afrodite_ExtraHint,Se repose dans un joli kiosque.
+_SceneData/R042_Name,Joojee
+_ToDo/R042_A001,Capturer les diablotins masqués
+_ToDo/R042_A002,Trouver la déesse de l'amour
+_ToDo/R042_A003,Ramasser toutes les jolies choses
+_ToDo/R042_SQ_LoveLetter,Retrouver les lettres d'amour perdues
+_ToDo/R042_SQ_Cupid,Trouver les cupidons disparus
+_ToDo/R042_SQ_Stick,Ramasser des brindilles pour les couples d'oiseaux
+_ToDo/R042_SQ_BalloonDog,Sauver les chiens flottants
+_ToDo/R042_SQ_FortuneOrb,Rapporter la boule de cristal
+_ToDo/R042_SQ_Crayon,Ramasser les crayons dans le jardin
+_ToDo/R042_SQ_Mei,Parler à Mei
+_ToDo/R042_SQ_GnomeWell,Découvrir la minuscule société secrète
+_ToDo/R042_SQ_Gold,Trouver la pépite d'or parfaite
+_ToDo/R042_SQ_CafeCleanUp,Aider à nettoyer l'intérieur du café
