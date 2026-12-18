@@ -1,30 +1,32 @@
 # Traduxo
 
-Application Windows qui installe en un clic des traductions de jeux vidéo, sans modifier les fichiers du jeu.
+Windows app that installs video game translations in one click, without changing the game's files.
 
-## Pour les joueurs
+## For players
 
-1. **Trouver son jeu** : « Détecter mes jeux » liste les jeux installés par Steam (toutes les bibliothèques), Epic Games, EA app, Battle.net, GOG, Ubisoft Connect, Rockstar, Riot, Amazon Games, Xbox et itch.io, ou bien on indique le dossier à la main. Les jeux pour lesquels une traduction existe sont marqués « Traduction disponible ».
-2. **Installer** : on choisit la langue, puis « Installer la traduction ». Traduxo télécharge la traduction depuis la branche [`traductions`](https://github.com/SomnyFR/Traduxo/tree/traductions), reconstruit le patch à partir du jeu du joueur, le vérifie et l'ajoute au jeu.
-3. **Désinstaller** remet le jeu comme avant (un fichier de traduction déjà présent est mis de côté à l'installation, puis rendu).
+1. **Find your game**: "Find my games" lists the games installed by Steam (all libraries), Epic Games, EA app, Battle.net, GOG, Ubisoft Connect, Rockstar, Riot, Amazon Games, Xbox and itch.io, or you can pick the game folder by hand. Games with an available translation are marked "Translation ready".
+2. **Install**: choose the language, then "Install translation". Traduxo downloads the translation from the [`traductions`](https://github.com/SomnyFR/Traduxo/tree/traductions) branch, rebuilds the patch from the player's own copy of the game, checks it and adds it to the game.
+3. **Already installed**: Traduxo recognises it and offers "Check for update" (reinstalls only if the translation or the game changed) and "Remove translation", which puts the game back as it was (a translation file that was already there is kept aside at install time, then restored).
 
-Traductions disponibles : *Lost and Found Co.* en français. Les traductions sont faites à la demande, jeu par jeu, et publiées sur la branche `traductions` (format décrit dans son README).
+Available translations: *Lost and Found Co.* in French. Translations are made on request, game by game, and published on the `traductions` branch (format described in its README).
 
-## Mode traducteur
+The interface is available in English and French: it follows the Windows language, and can be changed in Settings.
 
-Activable dans les Paramètres, il affiche les outils qui servent à préparer une traduction :
+## Translator mode
 
-1. **Extraire** : tous les textes du jeu partent dans un fichier de travail (tableur, toutes langues), avec la liste de ce qui manque dans la langue cible (`a_traduire_<code>.csv`).
-2. **Traduire** : à la main dans Excel/LibreOffice, ou automatiquement avec l'API Claude (facultatif, clé dans la variable `ANTHROPIC_API_KEY`).
-3. **Contrôler** : chaque traduction doit garder les mêmes balises que le texte source (l'anglais s'il existe) (`<waitfor=0.3>`, `@perso:`, `{0}`…).
-4. **Créer le patch** : le fichier produit est relu comme le jeu le lira et comparé cellule par cellule avant d'être écrit.
+Turned on in Settings, it shows the tools used to prepare a translation:
 
-Prise en charge complète aujourd'hui : jeux Unity (Mono) avec I2 Localization (`StreamingAssets\strings.loc`). Seules les langues que le jeu déclare déjà sont proposées ; une langue désactivée par le jeu peut être traduite, mais le jeu risque de ne pas la proposer.
+1. **Extract**: all the game's texts go into a work file (spreadsheet, every language), with the list of what is missing in the target language (`a_traduire_<code>.csv`).
+2. **Translate**: by hand in Excel/LibreOffice, or automatically with the Claude API (optional, key in the `ANTHROPIC_API_KEY` environment variable).
+3. **Check**: each translation must keep the same tags as the source text (English if available) (`<waitfor=0.3>`, `@perso:`, `{0}`…).
+4. **Create the patch**: the file is read back exactly as the game will read it and compared cell by cell before being written.
 
-Les mises à jour arrivent par les releases GitHub : Traduxo propose de les télécharger, puis de les installer ; rien ne se fait sans votre accord.
+Fully supported today: Unity (Mono) games using I2 Localization (`StreamingAssets\strings.loc`). Only the languages the game already declares are offered; a language disabled by the game can be translated, but the game may not offer it.
 
-## Développement
+Updates come from GitHub releases: Traduxo offers to download them, then to install them; nothing happens without your consent.
 
-- .NET 10, WPF ; Velopack 1.2.0 pour les mises à jour ; AssetsTools.NET pour lire les fichiers Unity.
-- Tests : `dotnet test`.
-- Version : `Packaging\Build-Release.ps1 -Version X.Y.Z` (crée `Releases\X.Y.Z`, ne publie rien).
+## Development
+
+- .NET 10, WPF; Velopack 1.2.0 for updates; AssetsTools.NET to read Unity files.
+- Tests: `dotnet test`.
+- Release: `Packaging\Build-Release.ps1 -Version X.Y.Z` (creates `Releases\X.Y.Z`, publishes nothing).
