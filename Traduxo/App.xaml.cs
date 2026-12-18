@@ -56,7 +56,7 @@ public partial class App : Application
     private static void ApplyDarkTitleBar(Window window)
     {
         var handle = new WindowInteropHelper(window).Handle;
-        int dark = 1, caption = 0x00480D1B /* #1B0D48 en BGR, comme le haut du fond */, text = 0x00FFF5F8;
+        int dark = 1, caption = 0x0040130B /* #0B1340 en BGR, comme le haut du fond */, text = 0x00FFF7F5;
         DwmSetWindowAttribute(handle, 20, ref dark, sizeof(int));
         DwmSetWindowAttribute(handle, 35, ref caption, sizeof(int));
         DwmSetWindowAttribute(handle, 36, ref text, sizeof(int));

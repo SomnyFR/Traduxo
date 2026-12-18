@@ -21,7 +21,10 @@ public sealed class GlassBorder : Border
     private const double Largest = 27;
     private const double Step = 1.5;
 
-    private static readonly System.Windows.Media.Brush LayerBrush = CreateLayerBrush();
+    // Couleur des couches d'ombre : celle du thème (AppShadowLayerBrush), sinon la valeur d'origine.
+    private static System.Windows.Media.Brush? layerBrush;
+    private static System.Windows.Media.Brush LayerBrush =>
+        layerBrush ??= Application.Current?.TryFindResource("AppShadowLayerBrush") as System.Windows.Media.Brush ?? CreateLayerBrush();
 
     // ---------------------------------------------------------------------------
     // LOGIQUE

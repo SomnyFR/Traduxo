@@ -17,27 +17,27 @@
              ===================================================================== -->
 
         <!-- Couleur unie du haut du dégradé ; la barre de titre a la même (App.xaml.cs). -->
-        <SolidColorBrush x:Key="AppBackgroundBrush" Color="#1B0D48"/>
+        <SolidColorBrush x:Key="AppBackgroundBrush" Color="#0B1340"/>
 
         <!-- Fond des fenêtres : simple dégradé dont la première ligne est unie, calé en haut
              pour se fondre dans la barre de titre à toutes les tailles. -->
         <ImageBrush x:Key="AppWindowBrush" ImageSource="pack://application:,,,/Traduxo;component/Assets/Images/background.jpg"
                     Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Top"/>
 
-        <SolidColorBrush x:Key="AppForegroundBrush" Color="#F8F5FF"/>
-        <SolidColorBrush x:Key="AppSecondaryTextBrush" Color="#CDBFEE"/>
-        <SolidColorBrush x:Key="AppHighlightBrush" Color="#FF9BD2"/>
+        <SolidColorBrush x:Key="AppForegroundBrush" Color="#F5F7FF"/>
+        <SolidColorBrush x:Key="AppSecondaryTextBrush" Color="#C3C9F2"/>
+        <SolidColorBrush x:Key="AppHighlightBrush" Color="#A9B8FF"/>
 
-        <SolidColorBrush x:Key="AppAccentBrush" Color="#DA6BFF"/>
-        <SolidColorBrush x:Key="AppAccentPressedBrush" Color="#8C3BC4"/>
-        <SolidColorBrush x:Key="AppAccentGaugeBrush" Color="#90DA6BFF"/>
+        <SolidColorBrush x:Key="AppAccentBrush" Color="#7C9CFF"/>
+        <SolidColorBrush x:Key="AppAccentPressedBrush" Color="#4357C9"/>
+        <SolidColorBrush x:Key="AppAccentGaugeBrush" Color="#907C9CFF"/>
         <SolidColorBrush x:Key="AppOnAccentBrush" Color="#FFFFFF"/>
 
         <!-- Boutons principaux, curseurs et mots mis en avant. -->
         <LinearGradientBrush x:Key="AppPrimaryBrush" StartPoint="0,0" EndPoint="1,0">
-            <GradientStop Color="#7A48F5" Offset="0"/>
-            <GradientStop Color="#B533D0" Offset="0.55"/>
-            <GradientStop Color="#E63C8C" Offset="1"/>
+            <GradientStop Color="#3B7BF6" Offset="0"/>
+            <GradientStop Color="#5F5EF0" Offset="0.55"/>
+            <GradientStop Color="#8B52F2" Offset="1"/>
         </LinearGradientBrush>
 
         <!-- =====================================================================
@@ -67,20 +67,23 @@
 
         <SolidColorBrush x:Key="AppBorderBrush" Color="#33FFFFFF"/>
 
+        <!-- Une des couches de l'ombre des cartes (GlassBorder) : elles s'additionnent, garder l'alpha très bas. -->
+        <SolidColorBrush x:Key="AppShadowLayerBrush" Color="#06000820"/>
+
         <!-- Creux (cercles des sticks, champs, cases) : verre fumé. -->
-        <SolidColorBrush x:Key="AppWellBrush" Color="#380A0026"/>
+        <SolidColorBrush x:Key="AppWellBrush" Color="#38000A30"/>
 
         <!-- Éléments au-dessus de la page (listes ouvertes, info-bulles) : presque opaques pour rester lisibles. -->
-        <SolidColorBrush x:Key="AppPanelBrush" Color="#F535205F"/>
+        <SolidColorBrush x:Key="AppPanelBrush" Color="#F5182660"/>
 
         <!-- =====================================================================
              SÉLECTION DES ÉLÉMENTS STANDARD
              ===================================================================== -->
 
-        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#DA6BFF"/>
-        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#1B0D48"/>
-        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#4A2D80"/>
-        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#F8F5FF"/>
+        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#7C9CFF"/>
+        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#0B1340"/>
+        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#2B3A80"/>
+        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#F5F7FF"/>
 
         <!-- =====================================================================
              FENÊTRES ET TEXTES
@@ -154,7 +157,7 @@
                         <Grid x:Name="Root">
                             <Border x:Name="Glow" Background="{TemplateBinding Background}" CornerRadius="17" Visibility="Collapsed">
                                 <Border.Effect>
-                                    <DropShadowEffect Color="#C038D8" BlurRadius="20" ShadowDepth="4" Direction="270" Opacity="0.5"/>
+                                    <DropShadowEffect Color="#5B6CF0" BlurRadius="20" ShadowDepth="4" Direction="270" Opacity="0.5"/>
                                 </Border.Effect>
                             </Border>
                             <Border x:Name="Surface"
